@@ -3,7 +3,7 @@ import agenda
 import notify
 from config.settings import get_settings
 
-router = APIRouter(prefix="/api/agenda")
+router = APIRouter(prefix="/api/agenda", tags=["Agenda"])
 
 
 @router.get("")

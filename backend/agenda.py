@@ -100,11 +100,12 @@ async def tick(session_factory=None, now_local: datetime | None = None) -> dict:
     """Once-a-day work, checked every few minutes: auto "No response", then the digest after DIGEST_HOUR."""
     import notify
     st = get_settings()
+    given = now_local is not None
     now_local = now_local or datetime.now()
     today = now_local.date().isoformat()
     done = {}
     if st.auto_ghost_days > 0 and get_state("auto_ghost_on", session_factory=session_factory) != today:
-        n = auto_ghost(st.auto_ghost_days, session_factory, today=now_local.date())
+        n = auto_ghost(st.auto_ghost_days, session_factory, now=now_local if given else None, today=now_local.date())
         set_state("auto_ghost_on", today, session_factory=session_factory)
         if n: log(f"marked {n} application(s) with no answer after {st.auto_ghost_days} days as “No response”")
         done["ghosted"] = n

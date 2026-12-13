@@ -12,6 +12,10 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
 - Job search CLI: `cd backend && .venv/bin/python -m jobsearch --help` (run / runs / run-info / resume / jobs / show / db /
   add / doctor / backup / restore-backup)
 - Frontend: `cd frontend && npx tsc -b && npx vite build`
+- Docs (MkDocs Material, `mkdocs.yml`, `docs/`): `pip install -r docs/requirements.txt && mkdocs serve` (:8001);
+  CI runs `mkdocs build --strict` (missing images / broken links fail). `docs/reference/api-endpoints.md` is generated from
+  the OpenAPI schema: `cd backend && .venv/bin/python ../docs/reference/gen_api.py` (`--check` in CI). New routes need a router
+  tag (listed in `main.OPENAPI_TAGS`) and a one-line docstring. Change docs in the same PR as the behaviour.
 - Toolchain is user-local: `~/.local/bin` (uv, tectonic), `~/.local/node/bin` (node). Python 3.12 venv at `backend/.venv`.
 
 ## Architecture (backend/)

@@ -6,7 +6,7 @@ from jobsearch import service
 from jobsearch.spec import ALL_SOURCES, SearchSpec
 from jobsearch.store import Store
 
-router = APIRouter(prefix="/api/search")
+router = APIRouter(prefix="/api/search", tags=["Job search"])
 
 
 class RunRequest(BaseModel):
@@ -20,6 +20,7 @@ class RunRequest(BaseModel):
 
 @router.post("/runs", status_code=202)
 async def start(body: RunRequest | None = None):
+    """Start a job search; the body may override the profile (titles, locations, sources...)."""
     o = (body or RunRequest()).model_dump(exclude_none=True)
     if bad := [s for s in o.get("sources", []) if s not in ALL_SOURCES]:
         raise HTTPException(422, f"unknown source(s): {', '.join(bad)}")
@@ -32,12 +33,14 @@ async def start(body: RunRequest | None = None):
 
 @router.get("/runs")
 def runs(limit: int = 20):
+    """Recent search runs with their statistics, and whether one is running."""
     return {"running": service.is_running(), "current": service.current_run_id(),
             "runs": Store().list_runs(min(max(limit, 1), 100))}
 
 
 @router.post("/cancel")
 def cancel():
+    """Stop the running search cleanly (it can be resumed)."""
     run_id = service.cancel()
     if run_id is None: raise HTTPException(409, "no job search is running")
     return {"run_id": run_id, "stopping": True}
@@ -45,6 +48,7 @@ def cancel():
 
 @router.get("/runs/{run_id}")
 def run(run_id: str):
+    """One run with the jobs it found (new vs already known)."""
     r = Store().get_run(run_id)
     if r is None: raise HTTPException(404)
     return r
@@ -52,6 +56,7 @@ def run(run_id: str):
 
 @router.post("/runs/{run_id}/resume", status_code=202)
 async def resume(run_id: str):
+    """Continue an interrupted or failed run from its last checkpoint."""
     r = Store().get_run(run_id)
     if r is None: raise HTTPException(404)
     if r["status"] not in ("interrupted", "failed"):

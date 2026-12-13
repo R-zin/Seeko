@@ -2,11 +2,12 @@ from fastapi import APIRouter, HTTPException
 import notify
 from config.settings import get_settings
 
-router = APIRouter(prefix="/api/notify")
+router = APIRouter(prefix="/api/notify", tags=["Notifications"])
 
 
 @router.get("/events")
 def events():
+    """The notification events you can turn on."""
     return [{"key": k, "label": v} for k, v in notify.EVENTS.items()]
 
 

@@ -30,7 +30,29 @@ async def lifespan(app: FastAPI):
     await pipeline.shutdown()
 
 
-app = FastAPI(title="Seeko", lifespan=lifespan)
+API_DESCRIPTION = """Local API behind the Seeko UI. Everything the UI does goes through these endpoints.
+
+* Listens on 127.0.0.1 and has no login: it is meant for your own machine.
+* Browser writes from other websites are refused (Origin check); scripts and the CLI send no Origin and are unaffected.
+* Guides and concepts: the documentation site (`docs/`, built with MkDocs)."""
+
+OPENAPI_TAGS = [
+    {"name": "Pipeline", "description": "The worker and the review queue: approve, skip, fill again, retry."},
+    {"name": "Jobs", "description": "Every job Seeko has seen: list, search, export, add your own, track your application."},
+    {"name": "Answer bank", "description": "Form questions your profile does not answer, and your answers to them."},
+    {"name": "Job search", "description": "Search runs: start, stop, resume, inspect."},
+    {"name": "Agenda", "description": "Next steps, follow-ups, deadlines and the daily digest."},
+    {"name": "Résumé", "description": "Base résumé upload (.tex / .pdf / Overleaf .zip), drafts, compile."},
+    {"name": "Settings", "description": "Runtime settings and your candidate profile."},
+    {"name": "Model", "description": "The OpenAI-compatible model endpoint."},
+    {"name": "Notion", "description": "Live two-way sync with your Notion tracker database."},
+    {"name": "Notifications", "description": "Slack / Discord / ntfy / webhook notifications."},
+    {"name": "Backup", "description": "The backup PostgreSQL server."},
+    {"name": "Readiness", "description": "What still blocks the automation, with the fix for each item."},
+    {"name": "Log", "description": "Recent log entries."},
+]
+
+app = FastAPI(title="Seeko", version="1.0", description=API_DESCRIPTION, openapi_tags=OPENAPI_TAGS, lifespan=lifespan)
 app.include_router(llm_api.router)
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "[::1]"}
@@ -61,8 +83,10 @@ async def block_cross_site_writes(request, call_next):
     return await call_next(request)
 
 
-@app.get("/api/health")
-def health(): return {"ok": True}
+@app.get("/api/health", tags=["Readiness"])
+def health():
+    """Liveness check."""
+    return {"ok": True}
 
 # routers added as modules land (see register() calls below)
 def _register():

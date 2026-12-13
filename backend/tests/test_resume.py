@@ -107,8 +107,15 @@ async def test_timeout_kills_whole_process_group(tmp_path, staging, monkeypatch)
     pid = int(marker.read_text())
     with pytest.raises(ProcessLookupError):           # the backgrounded grandchild is gone too
         for _ in range(20):
-            os.kill(pid, 0); __import__("time").sleep(0.05)
+            os.kill(pid, 0)
+            if _zombie(pid): raise ProcessLookupError   # killed; waits for an init that may never reap it (containers)
+            __import__("time").sleep(0.05)
         raise AssertionError("child still alive")
+
+
+def _zombie(pid: int) -> bool:
+    try: return Path(f"/proc/{pid}/stat").read_text().rsplit(")", 1)[1].split()[0] == "Z"
+    except (OSError, IndexError): return False
 
 
 async def test_infra_failure_falls_through_to_next_engine(tmp_path, staging, monkeypatch):

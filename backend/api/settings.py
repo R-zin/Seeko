@@ -4,7 +4,7 @@ from pydantic import BaseModel, Field
 from config.settings import get_settings, update_settings
 from config.profile import CandidateProfile, load_profile, save_profile
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", tags=["Settings"])
 
 
 SEARCH_KEYS = ("search_max_queries", "search_max_pages", "search_max_details", "search_delay_min_s", "search_delay_max_s",
@@ -29,6 +29,7 @@ class AppSettings(BaseModel):
 
 @router.get("/settings")
 def get():
+    """All runtime settings except the model (secrets are returned as "***")."""
     s = get_settings()
     return {"approval_mode": s.approval_mode, "daily_apply_cap": s.daily_apply_cap, "discovery_interval_min": s.discovery_interval_min, "min_match_score": s.min_match_score,
             "enabled_sources": s.enabled_sources, "notion_token": "***" if s.notion_token else "", "notion_database_id": s.notion_database_id,
@@ -41,6 +42,7 @@ def get():
 
 @router.put("/settings")
 def put(b: AppSettings):
+    """Change runtime settings. Send only what changes; "***" for a secret means unchanged."""
     d = b.model_dump()
     for secret in ("notion_token", "notify_webhook_url"):   # "***" = unchanged (the UI never sees the real value)
         if d.get(secret) == "***": d[secret] = None
@@ -52,8 +54,12 @@ def put(b: AppSettings):
 
 
 @router.get("/profile")
-def get_profile(): return load_profile()
+def get_profile():
+    """Your candidate profile: contact details, application facts and what to search for."""
+    return load_profile()
 
 
 @router.put("/profile")
-def put_profile(p: CandidateProfile): save_profile(p); return {"ok": True}
+def put_profile(p: CandidateProfile):
+    """Replace your candidate profile."""
+    save_profile(p); return {"ok": True}

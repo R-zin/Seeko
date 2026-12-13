@@ -11,7 +11,7 @@ from resume.compiler import available_engines, compile_document
 from resume.ingest import (ASSETS_DIR, MAX_UPLOAD, RESUME_PDF, SOURCE_PDF, STAGED_ASSETS, STAGED_SOURCE_PDF, STAGING_DIR,
                            IngestError, ingest, list_assets, save_base)
 
-router = APIRouter(prefix="/api/resume")
+router = APIRouter(prefix="/api/resume", tags=["Résumé"])
 
 
 class TexBody(BaseModel):
@@ -25,6 +25,7 @@ def _err(status: int, message: str, compile: dict | None = None):
 
 @router.get("")
 def get_resume():
+    """The base résumé source, its editable segments and compile status."""
     tex = load_resume()
     return {"tex": tex, "analysis": texparse.analyze(tex, list_assets(ASSETS_DIR)) if tex else None,
             "has_pdf": RESUME_PDF.exists(), "has_source_pdf": SOURCE_PDF.exists(),
@@ -33,6 +34,7 @@ def get_resume():
 
 @router.post("/upload")
 async def upload(file: UploadFile = File(...)):
+    """Upload a .tex, .pdf or Overleaf .zip as a draft (never overwrites the base)."""
     data = await file.read(MAX_UPLOAD + 1)
     try:
         d = await ingest(file.filename or "", data)
@@ -43,6 +45,7 @@ async def upload(file: UploadFile = File(...)):
 
 @router.post("/analyze")
 async def analyze(body: TexBody, compile: bool = False):
+    """Parse and compile LaTeX without saving: sections, editable segments, problems."""
     try:
         out: dict = {"analysis": texparse.analyze(body.tex, list_assets(STAGED_ASSETS if body.promote_staged else ASSETS_DIR))}
     except Exception as e:                         # parser must never 500 on odd input
@@ -74,12 +77,14 @@ async def put_resume(request: Request, file: UploadFile | None = File(None)):
 
 @router.get("/pdf")
 def pdf():
+    """The compiled base résumé."""
     if not RESUME_PDF.exists(): raise HTTPException(404)
     return FileResponse(RESUME_PDF, media_type="application/pdf")
 
 
 @router.get("/draft.pdf")
 def draft_pdf():
+    """The compiled draft upload."""
     p = STAGING_DIR / "draft.pdf"
     if not p.exists(): raise HTTPException(404)
     return FileResponse(p, media_type="application/pdf")
@@ -87,6 +92,7 @@ def draft_pdf():
 
 @router.get("/source.pdf")
 def source_pdf(staged: bool = False):
+    """The original PDF of a PDF upload."""
     p = STAGED_SOURCE_PDF if staged else SOURCE_PDF
     if not p.exists(): raise HTTPException(404)
     return FileResponse(p, media_type="application/pdf")
