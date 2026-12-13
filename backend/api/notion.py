@@ -1,7 +1,7 @@
 from fastapi import APIRouter, HTTPException
 from workers.notion_service import service
 
-router = APIRouter(prefix="/api/notion")
+router = APIRouter(prefix="/api/notion", tags=["Notion"])
 
 
 def _err(e: Exception) -> dict:
@@ -17,6 +17,7 @@ async def test():
 
 @router.get("/status")
 def status():
+    """Sync state: pages, pending pushes, errors, last push/pull, schema check."""
     return service.status()
 
 

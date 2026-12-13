@@ -116,8 +116,17 @@ def extract_lines(data: bytes) -> tuple[list[str], int]:
 
 # ── structure ────────────────────────────────────────────────────────────
 
-COL_GAP = re.compile(r"\s{6,}")          # layout mode pads word gaps to 2-3 spaces; real columns are far wider
 _ws = lambda s: re.sub(r"\s+", " ", s).strip()
+_GAPS = re.compile(r"(?<=\S)( +)(?=\S)")
+
+
+def column_gap(lines: list[str]) -> int:
+    """Spaces that separate two columns on a line. Depends on how the extractor spaces ordinary words: pypdf ≤ 7.2's
+    layout mode pads them to 2–3 spaces (columns are 6+ apart); later versions keep single spaces (columns are 3+)."""
+    gaps = [len(g) for l in lines for g in _GAPS.findall(l.strip())]
+    if not gaps: return 6
+    word = max(set(gaps), key=gaps.count)              # the most common gap is the one between words
+    return 3 if word == 1 else 6
 
 
 def _heading_text(line: str) -> str:
@@ -133,10 +142,10 @@ def _is_heading(line: str) -> bool:
     return len(letters) >= 4 and all(c.isupper() for c in letters) and len(s.split()) <= 4
 
 
-def _split_columns(line: str) -> tuple[str, str]:
+def _split_columns(line: str, gap: int = 6) -> tuple[str, str]:
     """'Acme Corp — Engineer        Jan 2021 – Present' -> ('Acme Corp — Engineer', 'Jan 2021 – Present').
-    A wide gap (3+ spaces in layout mode) separates the left column from a right-aligned one."""
-    parts = [_ws(p) for p in COL_GAP.split(line.strip()) if p.strip()]
+    A wide gap (`gap`+ spaces, see column_gap) separates the left column from a right-aligned one."""
+    parts = [_ws(p) for p in re.split(rf"\s{{{gap},}}", line.strip()) if p.strip()]
     if len(parts) < 2: return (parts[0] if parts else ""), ""
     return " ".join(parts[:-1]), parts[-1]
 
@@ -152,11 +161,12 @@ def structure(lines: list[str], pages: int) -> ParsedResume:
     if first is None:
         warnings.append("no section headings recognised — everything was placed under one section; check the result")
         first = min(3, len(lines))
+    gap = column_gap(lines)
     header = [l.strip() for l in lines[:first] if l.strip()]
     name = _ws(header[0]) if header else ""
     contact: list[str] = []
     for l in header[1:]:
-        contact += [_ws(p).strip(" |·•,") for p in re.split(r"\s{6,}|\s*[|·•◦]\s*|\s{2,}[–—-]\s{2,}", l) if p.strip(" |·•,")]
+        contact += [_ws(p).strip(" |·•,") for p in re.split(rf"\s{{{gap},}}|\s*[|·•◦]\s*|\s{{2,}}[–—-]\s{{2,}}", l) if p.strip(" |·•,")]
 
     sections: list[ParsedSection] = []
     cur: ParsedSection | None = None if first < len(lines) and _is_heading(lines[first]) else ParsedSection("Résumé")
@@ -175,7 +185,7 @@ def structure(lines: list[str], pages: int) -> ParsedResume:
         if bm:
             cur.blocks.append(Block("bullet", text=_ws(raw[bm.end():])))
             prev_indent = bm.end(); continue
-        left, right = _split_columns(raw)
+        left, right = _split_columns(raw, gap)
         # continuation of a wrapped bullet / paragraph line
         if last and last.kind in ("bullet", "text") and not right and (indent >= max(prev_indent - 1, 1) or left[:1].islower()):
             last.text = _join_wrapped(last.text, left); continue

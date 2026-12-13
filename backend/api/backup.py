@@ -2,11 +2,12 @@ import asyncio
 from fastapi import APIRouter, HTTPException
 from backup import service
 
-router = APIRouter(prefix="/api/backup")
+router = APIRouter(prefix="/api/backup", tags=["Backup"])
 
 
 @router.get("")
 def status():
+    """Backup server, last copy, last full check and row counts."""
     return service.status()
 
 

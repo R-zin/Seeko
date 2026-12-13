@@ -2,6 +2,15 @@
 
 Find jobs and internships, tailor your LaTeX resume per role (without inventing anything), fill the application, and track everything in PostgreSQL and Notion.
 
+**Documentation:** the full guide lives in [`docs/`](docs/index.md) — getting started, every screen, each feature,
+configuration, CLI, API, architecture, data model, security and troubleshooting. Browse it as a searchable site:
+
+```bash
+pip install -r docs/requirements.txt && mkdocs serve   # http://127.0.0.1:8001
+```
+
+The running app also serves an interactive API explorer at `http://127.0.0.1:8000/docs`, grouped by area.
+
 ## Setup
 Requires Python 3.11+, Node 20+, a LaTeX compiler (`tectonic` recommended, or `pdflatex`).
 PostgreSQL needs no install: with `DATABASE_URL` blank the app starts an embedded server (data in `data/postgres`).

@@ -7,7 +7,7 @@ from config.settings import get_settings, update_settings
 from llm.client import LLMClient
 from llm import structured
 
-router = APIRouter(prefix="/api/llm")
+router = APIRouter(prefix="/api/llm", tags=["Model"])
 
 
 class Ping(BaseModel):
@@ -33,6 +33,7 @@ def diagnose(e: Exception, base_url: str | None, model: str) -> str:
 
 @router.get("/settings")
 def get_llm_settings():
+    """The model endpoint settings (the API key is masked)."""
     s = get_settings()
     return {"llm_base_url": s.llm_base_url, "llm_api_key": "***" if s.llm_api_key else "", "llm_model": s.llm_model,
             "llm_extra_headers": s.llm_extra_headers, "scoring_model": s.scoring_model,
@@ -41,6 +42,7 @@ def get_llm_settings():
 
 @router.put("/settings")
 def put_llm_settings(body: LLMSettings):
+    """Save the model endpoint settings."""
     d = body.model_dump()
     if d.get("llm_api_key") == "***": d["llm_api_key"] = None  # unchanged
     update_settings(**d)
@@ -49,6 +51,7 @@ def put_llm_settings(body: LLMSettings):
 
 @router.post("/test")
 async def test_endpoint(task: str | None = None):
+    """Check the model endpoint: connectivity, model name and JSON output, with hints for common mistakes."""
     llm = LLMClient.from_settings(task=task)
     out: dict = {"base_url": llm.base_url, "model": llm.model, "checks": {}}
     t0 = time.perf_counter()

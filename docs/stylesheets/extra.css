@@ -1,0 +1,51 @@
+/* Monochrome, like the app: ink on paper, no hues. */
+[data-md-color-scheme="default"] {
+  --md-primary-fg-color: #0a0a0a;
+  --md-primary-fg-color--light: #2b2b2b;
+  --md-primary-fg-color--dark: #000;
+  --md-primary-bg-color: #fafafa;
+  --md-accent-fg-color: #0a0a0a;
+  --md-typeset-a-color: #0a0a0a;
+  --md-default-bg-color: #fafafa;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color: #0a0a0a;
+  --md-primary-fg-color--light: #1c1c1c;
+  --md-primary-fg-color--dark: #000;
+  --md-primary-bg-color: #f2f2f2;
+  --md-accent-fg-color: #f2f2f2;
+  --md-typeset-a-color: #f2f2f2;
+  --md-default-bg-color: #0d0d0d;
+  --md-default-fg-color--light: #a3a3a3;
+  --md-code-bg-color: #161616;
+  --md-hue: 0;
+}
+.md-typeset a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.md-typeset a:hover { text-decoration-thickness: 2px; }
+.md-typeset .headerlink, .md-nav a, .md-tabs a, .md-typeset .grid.cards a { text-decoration: none; }
+.md-typeset h1 { color: var(--md-default-fg-color); font-weight: 700; letter-spacing: -0.02em; }
+.md-typeset h2 { font-weight: 650; letter-spacing: -0.01em; }
+
+/* Admonitions: outline and icon shape, not colour. */
+.md-typeset .admonition, .md-typeset details {
+  border: 1px solid var(--md-default-fg-color--lighter);
+  border-left-width: 3px;
+  border-color: var(--md-default-fg-color--lighter) !important;
+  border-left-color: var(--md-default-fg-color) !important;
+  box-shadow: none !important;
+}
+.md-typeset .admonition-title, .md-typeset summary { background: var(--md-code-bg-color) !important; }
+.md-typeset .admonition-title::before, .md-typeset summary::before, .md-typeset summary::after { background-color: var(--md-default-fg-color) !important; }
+.md-typeset .danger, .md-typeset details.danger { border-left-width: 6px; }
+
+/* Screenshots */
+.md-typeset img { border: 1px solid var(--md-default-fg-color--lightest); border-radius: 8px; }
+
+/* Grid cards lift on hover (motion off for reduced-motion users). */
+.md-typeset .grid.cards > ul > li { transition: transform .18s ease, border-color .18s ease, box-shadow .18s ease; }
+.md-typeset .grid.cards > ul > li:hover { transform: translateY(-2px); border-color: var(--md-default-fg-color); box-shadow: none; }
+@media (prefers-reduced-motion: reduce) { .md-typeset .grid.cards > ul > li { transition: none; } .md-typeset .grid.cards > ul > li:hover { transform: none; } }
+
+/* Mermaid in ink */
+.mermaid { --md-mermaid-node-bg-color: var(--md-code-bg-color); --md-mermaid-node-fg-color: var(--md-default-fg-color);
+  --md-mermaid-edge-color: var(--md-default-fg-color--light); --md-mermaid-label-fg-color: var(--md-default-fg-color); }

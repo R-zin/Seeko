@@ -1,0 +1,110 @@
+site_name: Seeko
+site_description: Job discovery, résumé tailoring, application filling and tracking — on your own machine.
+repo_url: https://github.com/R-zin/Seeko
+repo_name: R-zin/Seeko
+edit_uri: edit/main/docs/
+dev_addr: 127.0.0.1:8001   # the API uses :8000
+copyright: Seeko documentation
+exclude_docs: |
+  reference/gen_api.py
+
+theme:
+  name: material
+  font:
+    text: Inter
+    code: JetBrains Mono
+  icon:
+    logo: material/briefcase-search-outline
+    repo: fontawesome/brands/github
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-night, name: Dark theme }
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: custom
+      accent: custom
+      toggle: { icon: material/weather-sunny, name: Light theme }
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - navigation.indexes
+    - navigation.instant
+    - navigation.tracking
+    - toc.follow
+    - search.suggest
+    - search.highlight
+    - search.share
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+    - content.action.edit
+
+extra_css:
+  - stylesheets/extra.css
+
+plugins:
+  - search
+
+markdown_extensions:
+  - abbr
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.keys
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.tasklist:
+      custom_checkbox: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
+
+nav:
+  - Home:
+      - index.md
+      - Getting started: getting-started.md
+      - Configuration: configuration.md
+  - Using Seeko:
+      - Pipeline: guide/pipeline.md
+      - Setup: guide/setup.md
+      - Tracker: guide/tracker.md
+      - Palette & shortcuts: guide/shortcuts.md
+  - Features:
+      - Job search: features/job-search.md
+      - Résumé tailoring: features/resume-tailoring.md
+      - Applying: features/applying.md
+      - Adding jobs: features/adding-jobs.md
+      - Notion sync: features/notion.md
+      - Backup server: features/backup.md
+      - Notifications & agenda: features/notifications.md
+  - Reference:
+      - API: reference/api.md
+      - Endpoints: reference/api-endpoints.md
+      - Command line: reference/cli.md
+      - Architecture: reference/architecture.md
+      - Data model: reference/data-model.md
+  - Development:
+      - Testing: development/testing.md
+      - Contributing: development/contributing.md
+  - Security: security.md
+  - Troubleshooting: troubleshooting.md
