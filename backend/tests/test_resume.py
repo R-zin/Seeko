@@ -7,7 +7,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from resume import compiler as C, ingest as I, texparse as T
-from resume.pdfparse import PdfParseError, extract_lines, pdf_to_tex, structure
+from resume.pdfparse import PdfParseError, column_gap, extract_lines, pdf_to_tex, structure
 
 FX = Path(__file__).parent / "fixtures"
 BASE = (FX / "resume.tex").read_text()
@@ -165,6 +165,17 @@ def test_pdf_wrapped_bullets_rejoined_and_dehyphenated():
     bullets = [b.text for b in p.sections[0].blocks if b.kind == "bullet"]
     assert bullets == ["Wrote the first published algorithm for the engine and its notes", "Second bullet"]
     assert p.sections[0].name == "Experience"
+
+
+def test_pdf_column_gap_follows_word_spacing():
+    # pypdf <= 7.2 layout mode pads word gaps to 2-3 spaces; later versions keep single spaces between words.
+    padded = ["Jane   Doe", "jane@x.io          Austin,  TX", "EXPERIENCE", "Acme   Corp     Lead  Engineer         2021  –  2024"]
+    single = ["Jane Doe", "jane@x.io     Austin, TX", "EXPERIENCE", "Acme Corp Lead Engineer     2021 – 2024"]
+    for lines in (padded, single):
+        p = structure(lines, 1)
+        assert p.contact == ["jane@x.io", "Austin, TX"], lines
+        assert [(b.entry.left, b.entry.right) for b in p.sections[0].blocks if b.kind == "entry"] == [("Acme Corp Lead Engineer", "2021 – 2024")]
+    assert column_gap(padded) == 6 and column_gap(single) == 3
 
 
 def test_pdf_errors():

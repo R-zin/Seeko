@@ -53,7 +53,8 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
     incl. one-arg `\…Item{}` macros). Spans are offsets, so `apply_edits` leaves everything else byte-identical.
     Also: unsafe-command detection (`\write18`, absolute/`..` paths), missing-asset report, `plain_text()` for prompts.
   - `pdfparse.py` PDF → structured résumé → clean LaTeX (deterministic, text-layer only; rejects scanned PDFs).
-    Layout mode pads word gaps to 2–3 spaces, so only 6+ spaces count as a column break.
+    `column_gap` reads the word spacing: pypdf ≤ 7.2 layout mode pads words to 2–3 spaces (columns = 6+), later
+    versions keep single spaces (columns = 3+).
   - `ingest.py` .tex / .pdf / Overleaf .zip (safe extraction, `\input` flattening). Uploads are drafts in
     `data/resume_staging/`; `save_base()` promotes them. Never overwrite the base on upload.
   - `compiler.py` preflight → engine chain (tectonic → pdflatex → xelatex; falls through only on infra errors) →
