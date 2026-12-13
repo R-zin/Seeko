@@ -83,5 +83,5 @@ jobs:
       - name: Endpoint reference is up to date
         working-directory: backend
         run: .venv/bin/python ../docs/reference/gen_api.py --check
-      - name: Build (strict: broken links and missing images fail)
+      - name: Build strictly (broken links and missing images fail)
         run: backend/.venv/bin/mkdocs build --strict
