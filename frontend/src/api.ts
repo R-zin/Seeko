@@ -21,12 +21,12 @@ export interface Job {
   times_seen: number; posted_at: string | null; last_seen_at: string | null; closed_at: string | null
   valid_through: string | null
   /* Your own tracking (editable here and in Notion; synced both ways) */
-  application_status: string; next_step: string; next_step_date: string | null; notes: string
+  application_status: string; next_step: string; next_step_date: string | null; next_step_time: string; notes: string
   notion_state: 'synced' | 'pending' | 'error' | 'deleted' | 'off'; notion_error: string
   origin: 'search' | 'user'; attempts: number; retry_at: string | null
 }
 
-export type Tracking = Partial<Pick<Job, 'application_status' | 'next_step' | 'next_step_date' | 'notes'>> & { applied_at?: string | null }
+export type Tracking = Partial<Pick<Job, 'application_status' | 'next_step' | 'next_step_date' | 'next_step_time' | 'notes'>> & { applied_at?: string | null }
 
 /** Application statuses (keys as stored, labels as shown here and in Notion). A custom label made in Notion is kept as-is. */
 export const APPLICATION_STATUSES: [string, string][] = [
@@ -34,6 +34,17 @@ export const APPLICATION_STATUSES: [string, string][] = [
   ['offer', 'Offer'], ['accepted', 'Accepted'], ['rejected', 'Rejected'], ['withdrawn', 'Withdrawn'], ['ghosted', 'No response'],
 ]
 export const appLabel = (k: string) => APPLICATION_STATUSES.find(([x]) => x === k)?.[1] ?? k
+
+/** One entry of a job's history (oldest first). source "" = recorded before Seeko kept a history. */
+export interface TimelineEvent { at: string; kind: 'found' | 'status' | 'next_step' | 'email'; old: string; new: string
+  source: 'you' | 'notion' | 'email' | 'seeko' | ''; detail: string }
+
+type JobRef = Pick<Job, 'id' | 'title' | 'company' | 'application_status'>
+export interface Suggestion { id: string; received_at: string; sender: string; subject: string; snippet: string
+  kind: 'confirmation' | 'assessment' | 'interview' | 'offer' | 'rejection'; suggested_status: string; sure: boolean; read_by: string
+  job: JobRef | null; candidates: JobRef[]; event: { title: string; date: string; time: string } | null }
+export interface InboxStatus { configured: boolean; pending: number; stored: number; paused: boolean; scanning: boolean
+  last_scan_at: string | null; last_error: string; unmatched: number }
 
 export interface NotionStatus {
   configured: boolean; connected: boolean; running: boolean; synced: number; pending: number; errors: number

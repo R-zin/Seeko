@@ -7,8 +7,9 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
-from config.settings import ARTIFACTS_DIR
-from db import APPLICATION_STATUSES, Job, SessionLocal, update_application, utcnow
+from config.settings import ARTIFACTS_DIR, get_settings
+from db import APPLICATION_STATUSES, InboxMessage, Job, JobEvent, SessionLocal, set_event_source, update_application, utcnow
+from sqlalchemy import select
 from jobsearch.store import jobs_query
 from tailor.cover_letter import generate_cover_letter
 from workers.notion_service import NotionSync
@@ -17,13 +18,14 @@ from applier.answers import questions_for
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
 
 
+TIME = r"^([01]\d|2[0-3]):[0-5]\d$|^$"      # "HH:MM" or empty
 _iso = lambda d: d.isoformat() if d else None
 
 
 def ser(j: Job) -> dict:
     return {c: getattr(j, c) for c in ("id", "source", "company", "title", "location", "url", "is_easy_apply", "status", "score",
             "tailored_summary", "tailored_ok", "error", "notion_page_id", "job_type", "employment_type", "is_remote",
-            "jd_source", "relevance", "times_seen", "application_status", "next_step", "notes", "notion_error", "origin",
+            "jd_source", "relevance", "times_seen", "application_status", "next_step", "next_step_time", "notes", "notion_error", "origin",
             "attempts")} | {"retry_at": _iso(j.retry_at)} | {
             "missing_keywords": json.loads(j.missing_keywords or "[]"), "discovered_at": j.discovered_at.isoformat(),
             "applied_at": _iso(j.applied_at), "posted_at": _iso(j.posted_at), "last_seen_at": _iso(j.last_seen_at),
@@ -55,7 +57,7 @@ def list_jobs(status: str | None = None, source: str | None = None, q: str | Non
 
 EXPORT_COLUMNS = ("id", "job_type", "title", "company", "location", "is_remote", "source", "url", "status", "score",
                   "employment_type", "posted_at", "discovered_at", "last_seen_at", "times_seen", "closed_at", "applied_at",
-                  "application_status", "next_step", "next_step_date", "notes", "jd_text")
+                  "application_status", "next_step", "next_step_date", "next_step_time", "notes", "jd_text")
 
 
 def export_rows(jobs: list[Job]) -> list[dict]:
@@ -120,6 +122,7 @@ class Tracking(BaseModel):
     applied_at: date | None = None
     next_step: str | None = Field(None, max_length=300)
     next_step_date: date | None = None
+    next_step_time: str | None = Field(None, pattern=TIME)      # "HH:MM", local
     notes: str | None = Field(None, max_length=20000)
 
 
@@ -140,6 +143,9 @@ def update_tracking(job_id: str, b: Tracking):
     with SessionLocal() as s:
         j = s.get(Job, job_id)
         if not j: raise HTTPException(404)
+        if fields.get("next_step_time") and not fields.get("next_step_date", j.next_step_date):
+            raise HTTPException(422, "a next step time needs a date")
+        set_event_source(s, "you")
         update_application(j, **fields)
         s.commit()
         return ser(j)
@@ -156,6 +162,32 @@ def detail(job_id: str):
         return d | {"diff": rd("resume.diff"), "base_tex": rd("base_resume.tex"), "tailored_tex": rd("tailored_resume.tex"),
                     "has_pdf": (a / "tailored_resume.pdf").exists(), "has_screenshot": (a / "filled_form.png").exists(), "cover_letter": rd("cover_letter.txt"), "tailor_report": json.loads(rd("tailor_report.json") or "null"), "jd_text": j.jd_text,
                     "questions": questions_for(j.waiting_on) if j.status == "needs_review" else []}
+
+
+@router.get("/{job_id}/timeline")
+def timeline(job_id: str):
+    """Everything that happened with an application, oldest first: found, status and next-step changes, emails."""
+    with SessionLocal() as s:
+        j = s.get(Job, job_id)
+        if not j: raise HTTPException(404)
+        out = [{"at": _iso(j.discovered_at), "kind": "found", "old": "", "new": "", "source": "you" if j.origin == "user" else "seeko",
+                "detail": j.source}]
+        out += [{"at": _iso(e.at), "kind": e.kind, "old": e.old, "new": e.new, "source": e.source, "detail": e.detail}
+                for e in s.scalars(select(JobEvent).where(JobEvent.job_id == job_id).order_by(JobEvent.id))]
+        out += [{"at": _iso(m.received_at), "kind": "email", "old": "", "new": m.kind, "source": "email", "detail": m.subject}
+                for m in s.scalars(select(InboxMessage).where(InboxMessage.job_id == job_id, InboxMessage.state != "dismissed"))]
+        return sorted(out, key=lambda e: e["at"])
+
+
+@router.get("/{job_id}/calendar.ics")
+def calendar(job_id: str):
+    """The job's next step as a calendar file."""
+    import calendar_file
+    with SessionLocal() as s:
+        j = s.get(Job, job_id)
+        if not j or not j.next_step_date: raise HTTPException(404, "no next step with a date")
+        return Response(calendar_file.build([j], get_settings().remind_before_min), media_type="text/calendar; charset=utf-8",
+                        headers={"Content-Disposition": 'attachment; filename="seeko-next-step.ics"'})
 
 
 @router.get("/{job_id}/pdf")

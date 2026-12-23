@@ -68,6 +68,12 @@ is set in `.env`. See [Backup database](../features/backup.md).
 
 ## Notifications
 
-Webhook URL, which events to send, and the follow-up settings (digest hour, follow-up after N days, automatic "No
+Webhook URL, which events to send, and the follow-up settings (digest hour, reminder before a next step, follow-up after N days, automatic "No
 response", retries after a timeout). **Save & send test** posts a test message. See
 [Notifications & agenda](../features/notifications.md).
+
+## Inbox
+
+Email address, app password, server, folder and how often to read. **Save & test** logs in and opens the folder
+read-only; **Check now** reads new email; **Read the last N days again** is for jobs you added after their emails arrived;
+**Disconnect** forgets the password and deletes the stored extracts. See [Inbox reader](../features/inbox.md).

@@ -17,6 +17,8 @@ EVENTS = {
     "applied": "Seeko submitted an application on its own (full-auto)",
     "failed": "A job failed and needs a look",
     "new_jobs": "A search found new jobs",
+    "inbox": "An email says something new about an application",
+    "reminder": "A next step with a time starts soon",
     "digest": "Daily digest: follow-ups due, next steps, deadlines",
 }
 DEDUPE_S = 600

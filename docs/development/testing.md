@@ -33,6 +33,8 @@ TEST_DATABASE_URL=postgresql://seeko:seeko@localhost:5432/seeko_test .venv/bin/p
 | `test_applier.py`, `test_answers.py` | Field extraction, filling against local forms, answer bank |
 | `test_pipeline.py` | Stages, queue order, retries, approve / refill |
 | `test_notion.py` | Schema check, push / pull / merge against `fake_notion_server.py` |
+| `test_inbox.py` | Email wording, job matching, read-only enforcement and scans against `fake_imap.py` |
+| `test_timeline.py` | Timeline events, next-step times, `.ics` files, reminders |
 | `test_backup.py` | Full and incremental mirror, restore, sequences |
 | `test_intake.py`, `test_notify.py`, `test_agenda.py`, `test_doctor.py`, `test_features.py` | Adding jobs, bookmarklet, webhooks, agenda / digest, readiness |
 | `test_api.py`, `test_llm.py` | API endpoints and the cross-site guard; structured output fallbacks |

@@ -94,6 +94,7 @@ nav:
       - Résumé tailoring: features/resume-tailoring.md
       - Applying: features/applying.md
       - Adding jobs: features/adding-jobs.md
+      - Inbox reader: features/inbox.md
       - Notion sync: features/notion.md
       - Backup server: features/backup.md
       - Notifications & agenda: features/notifications.md

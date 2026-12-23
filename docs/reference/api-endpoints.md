@@ -2,7 +2,7 @@
 
 # Endpoints
 
-All 57 endpoints, grouped as in the live explorer at `/docs`. Paths are relative to the API (`http://127.0.0.1:8000`).
+All 67 endpoints, grouped as in the live explorer at `/docs`. Paths are relative to the API (`http://127.0.0.1:8000`).
 
 ## Pipeline
 
@@ -34,6 +34,8 @@ Every job Seeko has seen: list, search, export, add your own, track your applica
 | `GET` | `/api/jobs/application-statuses` | Application statuses with their labels. |
 | `PATCH` | `/api/jobs/{job_id}` | Update your tracking of a job (application status, applied date, next step, notes); synced to Notion. |
 | `GET` | `/api/jobs/{job_id}` | One job with its description, tailoring diff and report, artifacts and open questions. |
+| `GET` | `/api/jobs/{job_id}/timeline` | Everything that happened with an application, oldest first: found, status and next-step changes, emails. |
+| `GET` | `/api/jobs/{job_id}/calendar.ics` | The job's next step as a calendar file. |
 | `GET` | `/api/jobs/{job_id}/pdf` | The tailored résumé PDF for a job. |
 | `GET` | `/api/jobs/{job_id}/screenshot` | Screenshot of the filled application form. |
 | `POST` | `/api/jobs/{job_id}/cover-letter` | Draft a cover letter from your résumé, profile and the job description only. |
@@ -68,7 +70,22 @@ Next steps, follow-ups, deadlines and the daily digest.
 | Method | Path | What it does |
 | --- | --- | --- |
 | `GET` | `/api/agenda` | Next steps due, applications to follow up, deadlines, and what is waiting for you. |
+| `GET` | `/api/agenda/calendar.ics` | Every upcoming next step as one calendar file; a calendar app on this machine can also subscribe to this address. |
 | `POST` | `/api/agenda/digest` | Send today's digest now (it also goes out by itself once a day at DIGEST_HOUR). |
+
+## Inbox
+
+Read-only inbox reader: emails about your applications, as suggestions you accept or dismiss.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/api/inbox` | Mailbox connection, last read, last error and how many suggestions wait. |
+| `GET` | `/api/inbox/suggestions` | Emails that may change an application, newest first. |
+| `POST` | `/api/inbox/suggestions/{message_id}/accept` | Apply a suggestion to its job: the application status, and the next step when the email has a date. |
+| `POST` | `/api/inbox/suggestions/{message_id}/dismiss` | Drop a suggestion; the job is not changed. |
+| `POST` | `/api/inbox/test` | Log in to the mailbox and open the folder (read-only), without reading any message. |
+| `POST` | `/api/inbox/scan` | Read new email now. `again=true` goes back over the last INBOX_LOOKBACK_DAYS days. <br><small>Query: `again`</small> |
+| `POST` | `/api/inbox/disconnect` | Forget the app password and delete every stored email extract. Changes you accepted stay. |
 
 ## Résumé
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { APPLICATION_STATUSES, api, type Job, type SearchRun } from '../api'
 import { Badge, Kicker, Msg, Section, btn2Cls, btnCls, inputCls, linkBtnCls, pad, toast, useAction } from '../ui'
+import { InboxSuggestions } from '../inbox'
 import { ApplicationSelect, NotionMark } from '../tracking'
 
 const STATUSES = ['scraped', 'scored', 'tailoring', 'tailored', 'applying', 'needs_review', 'applied', 'failed', 'skipped', 'tracked']
@@ -92,7 +93,7 @@ function Board({ jobs, reload }: { jobs: Job[] | null; reload: () => void }) {
                         <div className="mt-1.5 flex items-center justify-between gap-2 text-[12.5px] text-mute">
                           <span className="truncate">{j.company}</span>
                           <span className="shrink-0 font-mono text-[11px]">{closed ? APPLICATION_STATUSES.find(([k]) => k === statusOf(j))?.[1] ?? statusOf(j)
-                            : j.next_step_date ? `next ${j.next_step_date.slice(5)}` : j.applied_at ? j.applied_at.slice(5, 10) : ''}</span>
+                            : j.next_step_date ? `next ${j.next_step_date.slice(5)}${j.next_step_time ? ' ' + j.next_step_time : ''}` : j.applied_at ? j.applied_at.slice(5, 10) : ''}</span>
                         </div>
                         <select aria-label={`Move ${j.title}`} value="" onChange={e => e.target.value && move(j, e.target.value)}
                           className="-mx-1.5 mt-1.5 w-[calc(100%+0.75rem)] cursor-pointer rounded-md border border-transparent bg-transparent px-1.5 py-0.5 text-[11.5px] text-mute transition-[border-color,color] duration-150 hover:border-hair hover:text-ink focus:border-ink focus:text-ink group-hover:text-ink-2">
@@ -114,11 +115,11 @@ function Board({ jobs, reload }: { jobs: Job[] | null; reload: () => void }) {
 }
 
 /* 01 — Agenda ------------------------------------------------------------ */
-type AItem = { id: string; title: string; company: string; next_step: string; next_step_date: string | null; url: string
+type AItem = { id: string; title: string; company: string; next_step: string; next_step_date: string | null; next_step_time: string; url: string
   applied_at: string | null; valid_through: string | null; days?: number; when?: 'overdue' | 'today' | 'soon' }
 type AgendaT = { today: string; next_steps: AItem[]; follow_up: AItem[]; apply_by: AItem[]; review: number; questions: number; followup_after_days: number }
 
-function Agenda() {
+function Agenda({ onChange }: { onChange: () => void }) {
   const [a, setA] = useState<AgendaT | null>(null)
   const act = useAction()
   const load = useCallback(() => api<AgendaT>('/agenda').then(setA).catch(() => {}), [])
@@ -141,14 +142,16 @@ function Agenda() {
       aside={<div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-1">
         {a && a.review > 0 && <a className="underline underline-offset-4" href="#pipeline">{a.review} form{a.review === 1 ? '' : 's'} waiting →</a>}
         {a && a.questions > 0 && <a className="underline underline-offset-4" href="#setup">{a.questions} question{a.questions === 1 ? '' : 's'} to answer →</a>}
+        {a && a.next_steps.some(j => j.when !== 'overdue') && <a className="underline underline-offset-4" title="All upcoming next steps, for Google, Apple or Outlook calendar" href="/api/agenda/calendar.ics">Calendar file</a>}
         <button className={btn2Cls} title="Also sent by itself once a day (Setup → Notifications)" disabled={act.busy}
           onClick={() => act.run(async () => { await api('/agenda/digest', { method: 'POST' }); return 'Digest sent.' })}>Send digest now</button>
       </div>}>
+      <InboxSuggestions onChange={() => { load(); onChange() }} />
       {!a ? <div className="h-32 bg-paper-2" /> : <>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
           {col('Next steps', a.next_steps, 'Nothing booked this week.', j => <>
             <span className={`inline-block font-mono text-[11px] ${j.when === 'overdue' ? 'rounded bg-ink px-1.5 py-0.5 font-semibold uppercase text-paper' : j.when === 'today' ? 'font-semibold text-ink' : 'text-mute'}`}>
-              {j.when === 'overdue' ? '! overdue · ' : ''}{j.next_step_date}{j.when === 'today' ? ' · today' : ''}</span>
+              {j.when === 'overdue' ? '! overdue · ' : ''}{j.next_step_date}{j.next_step_time ? ' ' + j.next_step_time : ''}{j.when === 'today' ? ' · today' : ''}</span>
             <span className="block">{j.next_step || 'Next step'} — {name(j)} <span className="text-mute">at {j.company}</span></span>
           </>)}
           {col(`Follow up · ${a.followup_after_days}+ days`, a.follow_up, 'No application has gone quiet.', j => <>
@@ -456,5 +459,5 @@ export default function Tracker() {
   const [all, setAll] = useState<Job[] | null>(null)   // every job (stats + board); the register has its own filtered list
   const reload = useCallback(() => api<Job[]>('/jobs').then(setAll).catch(() => setAll([])), [])
   useEffect(() => { reload(); const t = setInterval(reload, 8000); return () => clearInterval(t) }, [reload])
-  return <div><Stats jobs={all} /><Agenda /><Board jobs={all} reload={reload} /><Register /><Controls /><Searches /><Log /></div>
+  return <div><Stats jobs={all} /><Agenda onChange={reload} /><Board jobs={all} reload={reload} /><Register /><Controls /><Searches /><Log /></div>
 }

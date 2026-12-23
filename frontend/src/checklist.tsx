@@ -22,7 +22,7 @@ export function useReadiness(every = 15000) {
 
 /** Which Setup section fixes each check (for jump buttons and the section index badges). */
 export const CHECK_SECTION: Record<string, string> = { llm: '01', resume: '02', latex: '02', profile: '03', roles: '04', answers: '05',
-  sources: '06', notion: '07', backup: '08', notify: '09' }
+  sources: '06', notion: '07', backup: '08', notify: '09', inbox: '10' }
 export const jump = (n: string) => document.getElementById(`s-${n}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 
 /** Setup 00: everything the automation needs, in order, with the fix next to each problem. */
@@ -56,7 +56,7 @@ export function Checklist() {
 }
 
 const SECTIONS = [['00', 'Checklist'], ['01', 'Model'], ['02', 'Résumé'], ['03', 'Candidate'], ['04', 'Search'], ['05', 'Answers'],
-  ['06', 'Sources'], ['07', 'Notion'], ['08', 'Backup'], ['09', 'Notifications']]
+  ['06', 'Sources'], ['07', 'Notion'], ['08', 'Backup'], ['09', 'Notifications'], ['10', 'Inbox']]
 
 /** Setup's sticky index: readiness ring, section links with problem badges, and the section in view highlighted. */
 export function SetupNav() {
