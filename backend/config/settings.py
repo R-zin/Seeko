@@ -28,12 +28,23 @@ class Settings(BaseSettings):
 
     # Notifications (notify.py): Slack / Discord incoming webhook, ntfy topic URL, or any URL taking JSON.
     notify_webhook_url: str = ""
-    notify_events: list[str] = Field(default_factory=lambda: ["needs_review", "applied", "failed", "new_jobs", "digest"])
+    notify_events: list[str] = Field(default_factory=lambda: ["needs_review", "applied", "failed", "new_jobs", "digest", "inbox", "reminder"])
     digest_hour: int = 8                # local hour for the daily follow-up digest; -1 = no digest
     followup_after_days: int = 7        # an application with no news after this many days is due a follow-up
     auto_ghost_days: int = 0            # mark "No response" after this many days without news; 0 = never
+    remind_before_min: int = 60         # reminder this long before a next step that has a time; 0 = none
     auto_retry: int = 3                 # retries of a job that failed for a transient reason (timeout, rate limit...)
     app_url: str = "http://127.0.0.1:5173"   # where you open Seeko (links in notifications); 8000 when serving the build
+
+    # Inbox reader (inbox/): read-only IMAP over TLS. Off until host, user and password are set.
+    imap_host: str = "imap.gmail.com"
+    imap_port: int = 993
+    imap_user: str = ""
+    imap_password: str = ""             # an app password, not your normal one
+    imap_folder: str = "INBOX"
+    inbox_interval_min: int = 15        # 0 = only when you press "Check now"
+    inbox_lookback_days: int = 30       # how far back the first read goes
+    inbox_use_model: bool = False       # send unclear emails (only those matched to a job) to the model
 
     approval_mode: bool = True          # approval gate by default
     daily_apply_cap: int = 10

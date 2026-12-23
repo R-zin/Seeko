@@ -69,6 +69,16 @@ cd backend && .venv/bin/python -m jobsearch doctor
     Seeko runs one condense pass and then reverts the edits that grew most. If the base résumé is already full, trim
     it. `artifacts/<job id>/tailor_report.json` shows what was accepted, rejected and reverted.
 
+## Inbox
+
+??? question "The mail server refused the login"
+    Use an app password, not your normal one. Seeko stops trying after a refusal until you change the settings, so it
+    cannot lock your account.
+
+??? question "An email was not picked up"
+    The job must be in Seeko with the company's name as the email writes it, the email must be in the folder that is read,
+    and the rules only know English. After adding a job, press **Read the last 30 days again** in Setup → Inbox.
+
 ## Database and backup
 
 ??? question "Where is my data?"

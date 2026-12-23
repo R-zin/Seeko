@@ -98,6 +98,9 @@ The [endpoint list](api-endpoints.md) is generated from the same schema.
 | Questions waiting / answer one | `GET /api/answers`, `PUT /api/answers/{key}` |
 | Start / stop a search | `POST /api/search/runs`, `POST /api/search/cancel` |
 | Agenda / send digest | `GET /api/agenda`, `POST /api/agenda/digest` |
+| Emails to review / accept one | `GET /api/inbox/suggestions`, `POST /api/inbox/suggestions/{id}/accept` |
+| Timeline of a job | `GET /api/jobs/{id}/timeline` |
+| Calendar file | `GET /api/agenda/calendar.ics` |
 | Export | `GET /api/jobs/export?format=csv` |
 
 The complete list: **[Endpoints](api-endpoints.md)**.

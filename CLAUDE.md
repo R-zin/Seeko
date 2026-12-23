@@ -34,6 +34,9 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
 - Migration 0005: `jobs.origin` (search | user), `jobs.waiting_on` (answer_bank keys), `jobs.attempts`/`retry_at`, tables
   `answer_bank` (`db.SavedAnswer`) and `app_state` (`db.get_state/set_state`). JSON columns store Python None as JSON null, so
   test "empty" JSON values in Python, not with `IS NULL`.
+- Migration 0006: `jobs.next_step_time` ("HH:MM" local, not in Notion), `job_events` (`db.JobEvent`, timeline) and `inbox_messages`.
+  Timeline rows come only from the session events in `db.py`; writers name themselves with `db.set_event_source(s, "you"|"notion"|"email")`
+  (default "seeko"). Core updates of `application_status` / `next_step*` would skip the timeline: use the ORM.
 - `backup.py` mirror to `BACKUP_DATABASE_URL` (env-only; `embedded` = second pgserver): `Mirror.full()` diffs (pk, version) and deletes
   extras, `incremental(since)` copies by version column (`TABLES`), `fix_sequences` keeps the backup promotable. `BackupService` loop
   started in `main.py` lifespan; API `api/backup.py`; CLI `backup` / `restore-backup`. A new table needs an entry in `backup.TABLES`.
@@ -82,6 +85,9 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
   blocks, refuses while a search holds the browser profiles), `from_capture` (bookmarklet payload: page text + JSON-LD),
   `from_paste`; `Store.add_job` dedupes; mode applied -> status `tracked`. `BOOKMARKLET_JS` is served by
   `GET /api/jobs/bookmarklet` (tested by running it in Chromium).
+- `inbox/` read-only IMAP reader: `mailbox.py` (command allowlist in `_command`, EXAMINE + BODY.PEEK), `message.py` (parse, quoted
+  text, invites), `rules.py` (wording per sentence; conditional sentences ignored), `match.py` (company then title), `service.py`
+  (scan loop, `settle` drops old news, `accept` is the only thing that changes a job). `calendar_file.py` = `.ics`.
 - `notify.py` webhook (Slack / Discord / ntfy JSON publish / generic JSON), per-event toggles, 10-min repeat guard, `emit` is
   fire-and-forget. Emitted from pipeline (needs_review, applied in full-auto, failed) and `jobsearch.service.announce`.
 - `agenda.py` next steps / follow-ups / apply-by / waiting counts, `digest_text`, `auto_ghost`, `tick` (once a day via
@@ -118,6 +124,8 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
   (dicts, ISO date strings) so checkpoints serialize. Store writes must stay idempotent (nodes retry, runs resume).
 - Tests never touch the user's DB: `tests/conftest.py` forces a temp SQLite `DATABASE_URL`; PostgreSQL tests use `TEST_DATABASE_URL` or the
   embedded server, each in its own schema (`migrated` fixture runs a test on both backends).
+- The inbox reader must stay read-only (never widen `mailbox.ALLOWED`), only suggest, keep nothing about emails that match no job, never
+  put email text in notifications, and call the model only when `inbox_use_model` is on. `tests/fake_imap.py` records every command.
 - Runtime data (`data/`, `artifacts/`, `browser_data/`, `.env`) is gitignored.
 - Notion bookkeeping columns (`notion_*`, `updated_at`) must never be in `NOTION_FIELDS` or the page payload (sync would loop).
 - `tests/fake_notion_server.py` mimics the real v2 tool names and error format; keep it in step when using a new tool.

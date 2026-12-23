@@ -126,3 +126,43 @@ async def test_palette_shortcuts_and_theme(server, page):
     await page.keyboard.press("t")
     await page.wait_for_function("() => document.documentElement.dataset.theme === 'dark'")
     assert page.errors == []
+
+
+async def test_inbox_suggestion_next_step_time_and_timeline(server, page):
+    """An email becomes a one-click update; the next step gets a time; both show on the job's timeline."""
+    with db.SessionLocal() as s:
+        s.merge(Job(id="ui-in", source="greenhouse", company="Wonka", title="Release Engineer", url="https://jobs.test/ui-in",
+                    canonical_url="https://jobs.test/ui-in", dedupe_key="ui|ui-in", status="applied", application_status="applied", applied_at=utcnow()))
+        s.flush()
+        s.merge(db.InboxMessage(id="ui-m1", received_at=utcnow(), sender="Wonka <jobs@wonka.test>", subject="Interview invitation",
+                                snippet="We'd like to invite you to an <b>interview</b>.", kind="interview", job_id="ui-in", state="pending"))
+        s.commit()
+    await page.goto(server + "/#tracker")
+    card = page.get_by_role("region", name="From your inbox").get_by_role("listitem").filter(has_text="Release Engineer")
+    await card.get_by_text("<b>interview</b>").wait_for()                    # shown as text, never as markup
+    day = (datetime.now() + timedelta(days=2)).date().isoformat()
+    await card.get_by_label("Date").fill(day); await card.get_by_label("Time").fill("14:30")
+    await card.get_by_role("button", name="Mark interviewing").click()
+    await page.get_by_label("Interviewing column").get_by_text("Release Engineer").wait_for()
+    await page.locator("section#s-01").get_by_text(f"{day} 14:30").wait_for()
+
+    await page.goto(server + "/#pipeline")
+    await page.get_by_role("heading", name="Queue").wait_for()
+    await page.evaluate("window.dispatchEvent(new CustomEvent('seeko:select-job', { detail: 'ui-in' }))")
+    line = page.get_by_role("list", name="Timeline")
+    await line.get_by_text("Interviewing").wait_for()
+    assert "from email · Interview invitation" in await line.inner_text()
+    await page.get_by_label("Time", exact=True).fill("15:00")
+    await page.get_by_role("button", name="Save tracking").click()
+    await line.get_by_text(f"{day} 15:00").wait_for()
+    assert await page.get_by_role("link", name="Add to calendar").count() == 1
+    assert page.errors == []
+
+
+async def test_setup_inbox_section(server, page):
+    await page.goto(server + "/#setup")
+    sec = page.locator("section#s-10")
+    await sec.get_by_label("Email address").wait_for()
+    assert await sec.get_by_role("button", name="Save & test").is_disabled()      # needs an address and an app password
+    assert not await sec.get_by_label("Let the model read unclear emails").is_checked()
+    assert page.errors == []

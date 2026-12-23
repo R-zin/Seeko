@@ -199,6 +199,7 @@ def _add_job(store: "Store", p: dict, origin: str, applied: bool) -> tuple[str, 
     dk = dedupe_key(p.get("company", ""), p["title"])
     now = utcnow()
     with store._sf() as s:
+        db.set_event_source(s, "you")
         existing = s.scalar(select(Job).where((Job.canonical_url == cu) | (Job.dedupe_key == dk)).limit(1))
         if existing is not None:
             if applied and existing.application_status == "not_applied":

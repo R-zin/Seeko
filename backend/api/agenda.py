@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Response
 import agenda
 import notify
 from config.settings import get_settings
@@ -10,6 +10,13 @@ router = APIRouter(prefix="/api/agenda", tags=["Agenda"])
 def get_agenda():
     """Next steps due, applications to follow up, deadlines, and what is waiting for you."""
     return agenda.build()
+
+
+@router.get("/calendar.ics")
+def calendar():
+    """Every upcoming next step as one calendar file; a calendar app on this machine can also subscribe to this address."""
+    return Response(agenda.calendar(), media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="seeko-next-steps.ics"'})
 
 
 @router.post("/digest")

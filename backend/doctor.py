@@ -138,6 +138,13 @@ async def run_checks() -> list[Check]:
             "Check BACKUP_DATABASE_URL and that the server is running." if err else "")
     else:
         add("backup", "Backup database", "info", "Off (optional).", "Set BACKUP_DATABASE_URL, e.g. docker compose up -d db-backup.")
+    from inbox.service import service as inbox
+    if inbox.configured():
+        err = inbox.state["last_error"]
+        add("inbox", "Inbox", "warn" if err else "ok", err or f"reading {st.imap_user}, last at {inbox.state['last_scan_at'] or 'pending'}",
+            "Setup → Inbox." if err else "", "setup")
+    else:
+        add("inbox", "Inbox", "info", "Not connected (optional): replies from companies are not picked up.", "Setup → Inbox.", "setup")
     if st.notify_webhook_url.strip():
         add("notify", "Notifications", "ok", "webhook set")
     else:

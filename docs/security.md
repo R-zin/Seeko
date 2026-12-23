@@ -11,6 +11,7 @@ history. It is built to keep that data local and to act only within limits you s
 | Résumé, tailored PDFs, cover letters | `data/`, `artifacts/` | job forms you approve |
 | Job descriptions, résumé text, form questions | — | your model endpoint (`LLM_BASE_URL`), to score, tailor and map fields |
 | Tracked jobs (fields in the Notion table) | — | your Notion database, if connected |
+| Email matched to a job (short extracts) | database | your model endpoint, only if you turn on *Let the model read unclear emails* |
 | Event summaries (company, title, status) | — | your webhook, if set |
 | Browser sign-ins for job boards | `browser_data/` | the job boards themselves |
 
@@ -24,11 +25,24 @@ history. It is built to keep that data local and to act only within limits you s
   state-changing requests only from its own pages (localhost, or `APP_URL`). A malicious web page you visit cannot
   approve applications or change settings through your browser. Scripts and the CLI send no `Origin` and work as usual.
 - There is no allow-all CORS.
-- Secrets (`notion_token`, `notify_webhook_url`) are returned to the UI as `***`; sending `***` back means unchanged.
+- Secrets (`notion_token`, `notify_webhook_url`, `imap_password`) are returned to the UI as `***`; sending `***` back means unchanged.
 
 !!! danger "Do not expose the port"
     Don't bind Seeko to `0.0.0.0` or put it behind a public tunnel. If you need it on another device, use a VPN or an
     SSH tunnel and set `APP_URL` to the address you open.
+
+## Your mailbox
+
+The [inbox reader](features/inbox.md) is off until you connect a mailbox.
+
+- **Read-only, enforced in code.** An app password cannot be limited to reading, so every IMAP command passes a check that
+  refuses anything but log in, open read-only, search, fetch and log out.
+- **TLS only**, with certificate checks. A saved password is never sent to a different server: changing the server means
+  entering it again.
+- **Email is untrusted input.** It is shown as plain text, links are not opened, and it can only ever produce a suggestion
+  that you accept or dismiss. Check the sender before you act on one.
+- The app password is stored in `data/settings.json` (readable by your user only), not in the database or its backup.
+  The extracts are in the database, so they are in the backup.
 
 ## Résumé compilation
 

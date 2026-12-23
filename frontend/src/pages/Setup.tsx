@@ -3,6 +3,7 @@ import { api, type BackupStatus, type NotionStatus } from '../api'
 import { ResumeSection } from '../resume'
 import { Checklist, SetupNav } from '../checklist'
 import { AnswersSection } from '../answers'
+import { InboxSection } from '../inbox'
 import { Check, Field, Kicker, Msg, Section, SectionPanels, areaCls, btn2Cls, btnCls, inputCls, linkBtnCls, useAction } from '../ui'
 
 /** Comma-separated list input that keeps the raw text while typing (commas would otherwise vanish). */
@@ -348,13 +349,14 @@ function BackupSection() {
 const EVENTS: [string, string][] = [
   ['needs_review', 'A form is waiting for your approval or answers'], ['applied', 'Seeko submitted on its own (full-auto)'],
   ['failed', 'A job failed'], ['new_jobs', 'A search found new jobs'], ['digest', 'Daily digest of follow-ups and deadlines'],
+  ['inbox', 'An email says something new about an application'], ['reminder', 'A next step with a time starts soon'],
 ]
 
 function NotifySection() {
   const [s, setS] = useState<any>(null)
   const a = useAction()
   useEffect(() => { api('/settings').then(setS) }, [])
-  const keys = ['notify_webhook_url', 'notify_events', 'digest_hour', 'followup_after_days', 'auto_ghost_days', 'auto_retry', 'app_url']
+  const keys = ['notify_webhook_url', 'notify_events', 'digest_hour', 'followup_after_days', 'remind_before_min', 'auto_ghost_days', 'auto_retry', 'app_url']
   const save = () => api('/settings', { method: 'PUT', json: Object.fromEntries(keys.map(k => [k, s[k]])) })
   const toggle = (k: string, on: boolean) => setS({ ...s, notify_events: on ? [...s.notify_events, k] : s.notify_events.filter((x: string) => x !== k) })
   return (
@@ -377,6 +379,9 @@ function NotifySection() {
         <div className="mt-5 grid grid-cols-1 gap-x-8 gap-y-6 sm:grid-cols-2 xl:grid-cols-4">
           <Field label="Digest at, local hour" hint="-1 = no digest.">
             <input type="number" min={-1} max={23} className={inputCls + ' tabular-nums'} value={s.digest_hour} onChange={e => setS({ ...s, digest_hour: +e.target.value })} />
+          </Field>
+          <Field label="Remind before a next step, minutes" hint="Only for steps with a time. 0 = no reminder.">
+            <input type="number" min={0} max={1440} className={inputCls + ' tabular-nums'} value={s.remind_before_min} onChange={e => setS({ ...s, remind_before_min: +e.target.value })} />
           </Field>
           <Field label="Follow up after, days" hint="An application with no news this long shows up as due.">
             <input type="number" min={1} max={90} className={inputCls + ' tabular-nums'} value={s.followup_after_days} onChange={e => setS({ ...s, followup_after_days: +e.target.value })} />
@@ -405,7 +410,7 @@ export default function Setup() {
     <div className="grid grid-cols-12 gap-x-10">
       <aside className="col-span-12 hidden lg:col-span-3 lg:block"><SetupNav /></aside>
       <div className="col-span-12 lg:col-span-9">
-        <SectionPanels><Checklist /><ModelSection /><ResumeSection /><ProfileSections /><AnswersSection /><SourcesSection /><NotionSection /><BackupSection /><NotifySection /></SectionPanels>
+        <SectionPanels><Checklist /><ModelSection /><ResumeSection /><ProfileSections /><AnswersSection /><SourcesSection /><NotionSection /><BackupSection /><NotifySection /><InboxSection /></SectionPanels>
       </div>
     </div>
   )

@@ -65,13 +65,28 @@ Variable names are case-insensitive. Lists are JSON (`ENABLED_SOURCES=["watchlis
 | `NOTION_DATABASE_ID` | *(empty)* | Setup → Notion | The tracker database's ID (from its link). |
 | `NOTION_PULL_INTERVAL_S` | `60` | Setup → Notion | How often edits made in Notion are read back. `0` = push only. |
 
+## Inbox
+
+Off until address and app password are set. See [Inbox reader](features/inbox.md).
+
+| Variable | Default | UI | Meaning |
+| --- | --- | --- | --- |
+| `IMAP_USER` | *(empty)* | Setup → Inbox | Your email address. |
+| `IMAP_PASSWORD` | *(empty)* | Setup → Inbox | An app password. Shown as `***` in the UI. |
+| `IMAP_HOST`, `IMAP_PORT` | `imap.gmail.com`, `993` | Setup → Inbox | IMAP server; always over TLS. |
+| `IMAP_FOLDER` | `INBOX` | Setup → Inbox | The one folder that is read. |
+| `INBOX_INTERVAL_MIN` | `15` | Setup → Inbox | How often new email is read; `0` = only on *Check now*. |
+| `INBOX_LOOKBACK_DAYS` | `30` | Setup → Inbox | How far back the first read goes. |
+| `INBOX_USE_MODEL` | `false` | Setup → Inbox | Send unclear emails that match a job to the model. |
+
 ## Notifications and follow-ups
 
 | Variable | Default | UI | Meaning |
 | --- | --- | --- | --- |
 | `NOTIFY_WEBHOOK_URL` | *(empty)* | Setup → Notifications | Slack or Discord incoming webhook, `https://ntfy.sh/<topic>`, or any URL accepting JSON. Shown as `***` in the UI. |
-| `NOTIFY_EVENTS` | all five | Setup → Notifications | Which of `needs_review`, `applied`, `failed`, `new_jobs`, `digest` to send. |
+| `NOTIFY_EVENTS` | all | Setup → Notifications | Which of `needs_review`, `applied`, `failed`, `new_jobs`, `digest`, `inbox`, `reminder` to send. |
 | `DIGEST_HOUR` | `8` | Setup → Notifications | Local hour for the daily digest; `-1` = no digest. |
+| `REMIND_BEFORE_MIN` | `60` | Setup → Notifications | Reminder this long before a next step that has a time; `0` = none. |
 | `FOLLOWUP_AFTER_DAYS` | `7` | Setup → Notifications | An application with no news this long is listed under *Follow up*. |
 | `AUTO_GHOST_DAYS` | `0` | Setup → Notifications | Mark applications "No response" after this many days; `0` = never. |
 | `APP_URL` | `http://127.0.0.1:5173` | Setup → Notifications | Where you open Seeko; used for links in notifications and to allow the UI's own requests. |

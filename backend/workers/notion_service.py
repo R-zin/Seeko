@@ -329,6 +329,7 @@ class NotionSync:
                 elif action == "conflict":
                     notes.append(f"{p.name} (kept Seeko's “{local[p.field]}” over Notion's “{remote}”)")
             if edits:
+                db.set_event_source(s, "notion")
                 update_application(j, **edits)
             if edits or base != (j.notion_base or {}):
                 j.notion_base = base

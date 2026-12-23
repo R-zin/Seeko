@@ -7,6 +7,8 @@ Everything lives in one PostgreSQL database (SQLite still works, for tests). The
 erDiagram
     jobs ||--o{ job_sightings : "seen in"
     search_runs ||--o{ job_sightings : "found"
+    jobs ||--o{ job_events : "timeline"
+    jobs |o--o{ inbox_messages : "about"
     jobs }o--o{ answer_bank : "waiting_on (keys)"
     jobs {
         string id PK
@@ -39,6 +41,19 @@ erDiagram
         text answer
         string source "you | learned"
     }
+    job_events {
+        int id PK
+        string job_id FK
+        datetime at
+        string kind "status | next_step"
+        string source "you | notion | email | seeko"
+    }
+    inbox_messages {
+        string id PK "hash of the Message-ID"
+        string job_id FK
+        string kind
+        string state "pending | accepted | dismissed | noted"
+    }
     app_state {
         string key PK
         json value
@@ -60,6 +75,8 @@ erDiagram
 | `job_sightings` | Which run saw which job (unique per run), and whether it was new then |
 | `seen_urls` | Pages read once and not kept (not a match, closed, blocked…) so they are never read again |
 | `answer_bank` | Questions from application forms, with your answers |
+| `job_events` | The timeline: one row per change of application status or next step, written by a database event whoever makes the change |
+| `inbox_messages` | Extracts of emails matched to a job, and what you decided |
 | `app_state` | Small key/value state (last digest day, last Notion pull, page budgets per site…) |
 | `logs` | The activity log shown in the Tracker |
 
@@ -120,6 +137,7 @@ LangGraph checkpoints (for resuming a search) are kept in their own tables, crea
 | `waiting_on` | Answer-bank keys a paused form is waiting for |
 | `attempts`, `retry_at` | Automatic retries of temporary failures |
 | `application_status`, `next_step`, `next_step_date`, `notes`, `applied_at` | Your tracking (two-way with Notion) |
+| `next_step_time` | `HH:MM`, local; empty = all day. Not sent to Notion, which gets the date only |
 | `updated_at` | Moves on every change; drives Notion pushes and the backup |
 | `notion_*` | Sync bookkeeping (page id, dirty flag, last pushed hash, merge base, errors). Never sent to Notion |
 
@@ -132,6 +150,7 @@ LangGraph checkpoints (for resuming a search) are kept in their own tables, crea
 | `0003` | Closed postings and full-text search (GIN index over title, company and description on PostgreSQL) |
 | `0004` | Application tracking, Notion sync bookkeeping, `updated_at` on jobs and runs |
 | `0005` | `answer_bank`, `app_state`, `origin`, `waiting_on`, `attempts` / `retry_at` |
+| `0006` | `job_events`, `inbox_messages`, `next_step_time`; one timeline entry for each earlier application |
 
 !!! note "Changing the schema"
     A new column or table needs a migration: `tests/test_jobsearch_store.py::test_migrations_match_models` fails

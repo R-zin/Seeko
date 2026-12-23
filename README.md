@@ -97,6 +97,11 @@ LangGraph Studio: `pip install "langgraph-cli[inmem]"` and `langgraph dev` in `b
 - **Notifications.** Setup → *Notifications*: a Slack or Discord incoming webhook, an ntfy topic (`https://ntfy.sh/<topic>`,
   push to your phone) or any URL taking JSON. You hear when a form is waiting for you, when full-auto submitted, when a job
   failed, when a search found jobs, and a daily digest.
+- **Inbox reader.** Setup → *Inbox*: connect a mailbox (IMAP, app password) and replies from companies become suggestions in the
+  Tracker: one click marks the right job as interviewing, rejected… Read-only by construction, sorted by rules on your machine;
+  the model reads unclear emails only if you allow it.
+- **Timeline, times and calendar.** Every job keeps a dated history of its application. Next steps can have a time, an `.ics` file
+  for your calendar, and a reminder.
 - **Agenda & follow-ups.** Tracker → *01 Agenda*: next steps due (overdue first), applications with no news for
   `FOLLOWUP_AFTER_DAYS` (one click: no response / rejected / interviewing), postings closing within 5 days that you have not
   applied to, and what is waiting for you. The same list is the daily digest at `DIGEST_HOUR` (local). Optionally

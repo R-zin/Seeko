@@ -78,6 +78,7 @@ class Job(Base):
     application_status: Mapped[str] = mapped_column(String, default="not_applied", server_default="not_applied")
     next_step: Mapped[str] = mapped_column(String, default="", server_default="")        # e.g. "Technical interview"
     next_step_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    next_step_time: Mapped[str] = mapped_column(String, default="", server_default="")   # "HH:MM" local; "" = all day (0006)
     notes: Mapped[str] = mapped_column(Text, default="", server_default="")
     # Any change to the row (ORM and Core updates alike); the backup mirror copies by it.
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=utcnow, onupdate=utcnow)
@@ -113,9 +114,13 @@ def application_key(value: str | None) -> str:
 
 
 def update_application(job: "Job", **fields) -> None:
-    """User edits to the tracking fields (from the app or from Notion). Marking a job applied without a date dates it now."""
+    """User edits to the tracking fields (from the app or from Notion). Marking a job applied without a date dates it now.
+    A next step moved to another day without a new time loses its old time."""
+    if "next_step_date" in fields:
+        if not fields["next_step_date"]: fields["next_step_time"] = ""
+        elif fields["next_step_date"] != job.next_step_date: fields.setdefault("next_step_time", "")
     if "application_status" in fields: job.application_status = application_key(fields.pop("application_status"))
-    for k in ("applied_at", "next_step", "next_step_date", "notes"):
+    for k in ("applied_at", "next_step", "next_step_date", "next_step_time", "notes"):
         if k in fields: setattr(job, k, fields[k])
     if job.application_status == "applied" and job.applied_at is None and "applied_at" not in fields:
         job.applied_at = utcnow()
@@ -173,6 +178,44 @@ class AppState(Base):
     key: Mapped[str] = mapped_column(String, primary_key=True)
     value: Mapped[dict | list | str | None] = mapped_column(JSONType, nullable=True)
     updated_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=utcnow, onupdate=utcnow)
+
+
+class JobEvent(Base):
+    """One change to an application: its status, or its next step. Written by the session events below, never by hand."""
+    __tablename__ = "job_events"
+    __table_args__ = (Index("ix_job_events_job_id", "job_id"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    job_id: Mapped[str] = mapped_column(String, ForeignKey("jobs.id", ondelete="CASCADE"))
+    at: Mapped[datetime] = mapped_column(DateTime)                       # when it happened ("applied": the applied date)
+    kind: Mapped[str] = mapped_column(String)                            # status | next_step
+    old: Mapped[str] = mapped_column(Text, default="", server_default="")
+    new: Mapped[str] = mapped_column(Text, default="", server_default="")
+    source: Mapped[str] = mapped_column(String, default="", server_default="")   # you | notion | email | seeko | "" unknown
+    detail: Mapped[str] = mapped_column(Text, default="", server_default="")     # e.g. the subject of the email
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class InboxMessage(Base):
+    """An email about an application (inbox/). Only a short extract is stored, never the whole message."""
+    __tablename__ = "inbox_messages"
+    __table_args__ = (Index("ix_inbox_messages_state", "state"), Index("ix_inbox_messages_job_id", "job_id"))
+    id: Mapped[str] = mapped_column(String, primary_key=True)            # hash of the Message-ID
+    message_id: Mapped[str] = mapped_column(String, default="", server_default="")
+    received_at: Mapped[datetime] = mapped_column(DateTime)
+    sender: Mapped[str] = mapped_column(String, default="", server_default="")
+    subject: Mapped[str] = mapped_column(Text, default="", server_default="")
+    snippet: Mapped[str] = mapped_column(Text, default="", server_default="")
+    kind: Mapped[str] = mapped_column(String)                            # confirmation assessment interview offer rejection
+    read_by: Mapped[str] = mapped_column(String, default="rules", server_default="rules")   # rules | model
+    job_id: Mapped[str | None] = mapped_column(String, ForeignKey("jobs.id", ondelete="SET NULL"), nullable=True)
+    candidates: Mapped[list | None] = mapped_column(JSONType, nullable=True)   # job ids when several fit
+    event_title: Mapped[str] = mapped_column(Text, default="", server_default="")   # from a calendar invite
+    event_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    event_time: Mapped[str] = mapped_column(String, default="", server_default="")
+    # pending (waiting for you) | accepted | dismissed | noted (told Seeko nothing new)
+    state: Mapped[str] = mapped_column(String, default="pending", server_default="pending")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 
 def get_state(key: str, default=None, session_factory=None):
@@ -248,6 +291,54 @@ def _mark_notion_dirty(session: Session, _ctx, _instances) -> None:
             session.info["jobs_changed"] = True
 
 
+def next_step_text(step: str, day: date | None, at: str) -> str:
+    return " · ".join(x for x in (step or "", " ".join(x for x in (day.isoformat() if day else "", at or "") if x)) if x)
+
+
+def _was(state, key: str):
+    h = state.attrs[key].history
+    return h.deleted[0] if h.deleted else (h.unchanged[0] if h.unchanged else None)
+
+
+def set_event_source(session: Session, source: str, detail: str = "") -> None:
+    """Who makes the changes in this session (you | notion | email); without it the timeline says "seeko"."""
+    session.info["event_source"], session.info["event_detail"] = source, detail
+
+
+@event.listens_for(Session, "before_flush")
+def _collect_job_events(session: Session, _ctx, _instances) -> None:
+    """Timeline: status and next-step changes, whoever makes them (app, Notion, inbox, pipeline)."""
+    rows, now = session.info.setdefault("job_events", []), utcnow()
+    base = {"source": session.info.get("event_source", "seeko"), "detail": session.info.get("event_detail", ""), "updated_at": now}
+    for obj in [*session.new, *session.dirty]:
+        if not isinstance(obj, Job): continue
+        state = inspect(obj)
+        changed = lambda *ks: any(state.attrs[k].history.has_changes() for k in ks)
+        new_status = obj.application_status or "not_applied"
+        old_status = _was(state, "application_status") or "not_applied"
+        if new_status != old_status:
+            at = obj.applied_at if new_status == "applied" and obj.applied_at else now
+            rows.append(base | {"job_id": obj.id, "at": at, "kind": "status", "old": old_status, "new": new_status})
+        elif obj not in session.new and changed("applied_at") and obj.applied_at:
+            session.info.setdefault("applied_moved", {})[obj.id] = obj.applied_at    # you corrected the applied date
+        if changed("next_step", "next_step_date", "next_step_time"):
+            old = next_step_text(*(_was(state, k) for k in ("next_step", "next_step_date", "next_step_time")))
+            new = next_step_text(obj.next_step, obj.next_step_date, obj.next_step_time)
+            if old != new:
+                rows.append(base | {"job_id": obj.id, "at": now, "kind": "next_step", "old": old, "new": new})
+
+
+@event.listens_for(Session, "after_flush")
+def _write_job_events(session: Session, _ctx) -> None:
+    """After the flush, so a new job's row exists before its events reference it."""
+    rows, moved = session.info.pop("job_events", []), session.info.pop("applied_moved", {})
+    if rows: session.connection().execute(JobEvent.__table__.insert(), rows)
+    t = JobEvent.__table__
+    for job_id, at in moved.items():
+        session.connection().execute(t.update().where(t.c.job_id == job_id, t.c.kind == "status", t.c.new == "applied")
+                                     .values(at=at, updated_at=utcnow()))
+
+
 @event.listens_for(Session, "after_commit")
 def _after_commit(session: Session) -> None:
     if session.info.pop("jobs_changed", False):
@@ -256,7 +347,7 @@ def _after_commit(session: Session) -> None:
 
 @event.listens_for(Session, "after_rollback")
 def _after_rollback(session: Session) -> None:
-    session.info.pop("jobs_changed", None)
+    for k in ("jobs_changed", "job_events", "applied_moved"): session.info.pop(k, None)
 
 
 # ── Engine ──────────────────────────────────────────────────────────────────────────────────────────────────────

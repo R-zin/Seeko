@@ -21,9 +21,10 @@ async def lifespan(app: FastAPI):
         log(f"{n} job search run(s) were interrupted by a restart; resume them from the Tracker or `python -m jobsearch resume`", "warn")
     from workers.notion_service import service as notion
     from backup import service as backup
+    from inbox.service import service as inbox
     import agenda
     tasks = [asyncio.create_task(pipeline.loop()), asyncio.create_task(notion.run()), asyncio.create_task(backup.run()),
-             asyncio.create_task(agenda.run())]
+             asyncio.create_task(agenda.run()), asyncio.create_task(inbox.run())]
     yield
     for t in tasks: t.cancel()
     await asyncio.gather(*tasks, return_exceptions=True)
@@ -42,6 +43,7 @@ OPENAPI_TAGS = [
     {"name": "Answer bank", "description": "Form questions your profile does not answer, and your answers to them."},
     {"name": "Job search", "description": "Search runs: start, stop, resume, inspect."},
     {"name": "Agenda", "description": "Next steps, follow-ups, deadlines and the daily digest."},
+    {"name": "Inbox", "description": "Read-only inbox reader: emails about your applications, as suggestions you accept or dismiss."},
     {"name": "Résumé", "description": "Base résumé upload (.tex / .pdf / Overleaf .zip), drafts, compile."},
     {"name": "Settings", "description": "Runtime settings and your candidate profile."},
     {"name": "Model", "description": "The OpenAI-compatible model endpoint."},
@@ -91,7 +93,7 @@ def health():
 # routers added as modules land (see register() calls below)
 def _register():
     for name in ("settings", "resume", "jobs", "pipeline", "search", "notion", "backup", "doctor", "answers", "notify",
-                 "agenda", "logs"):
+                 "agenda", "inbox", "logs"):
         try:
             mod = __import__(f"api.{name}", fromlist=["router"])
             app.include_router(mod.router)

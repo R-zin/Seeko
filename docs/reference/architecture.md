@@ -16,6 +16,7 @@ flowchart TB
         NS[Notion syncer]
         BK[Backup mirror]
         AG[Agenda / digest]
+        IN[Inbox reader]
     end
     DB[(PostgreSQL<br/><small>embedded or yours</small>)]
     LLM[Model endpoint<br/><small>OpenAI-compatible</small>]
@@ -23,6 +24,7 @@ flowchart TB
     TEX[LaTeX compiler]
     N[(Notion)]
     BDB[(Backup PostgreSQL)]
+    ML[(Your mailbox<br/><small>IMAP</small>)]
     WH[Slack / Discord / ntfy]
 
     UI <--> API
@@ -34,6 +36,8 @@ flowchart TB
     NS --> DB
     BK --> BDB
     BK --> DB
+    ML -->|read-only| IN
+    IN --> DB & WH
     AG --> WH
     W --> WH
 ```
@@ -43,7 +47,7 @@ flowchart TB
 | Module | Responsibility |
 | --- | --- |
 | `main.py` | App, lifespan (migrations, crash recovery, background tasks), cross-site write guard, router registration, serves the built UI |
-| `api/` | One router per area (pipeline, jobs, answers, search, agenda, resume, settings, llm, notion, notify, backup, doctor, logs) |
+| `api/` | One router per area (pipeline, jobs, answers, search, agenda, inbox, resume, settings, llm, notion, notify, backup, doctor, logs) |
 | `db.py` | SQLAlchemy models, lazy engine (embedded PostgreSQL when `DATABASE_URL` is empty), Alembic migrations, change events that mark jobs for Notion |
 | `workers/pipeline.py` | The single background loop: picks the next job (`next_job_id`), scores, tailors, fills; retries transient failures; approve / skip / refill |
 | `workers/notion_service.py` | Live Notion sync: push dirty jobs, pull two-way edits, three-way merge |
@@ -53,6 +57,8 @@ flowchart TB
 | `tailor/` | Per-segment tailoring with edit checks, compile-error recovery, page-length control, whole-document validation, cover letters |
 | `applier/` | Field extraction, answer bank, model field mapping, filling, the approval gate |
 | `mcp_notion/` | Notion MCP client, tracker schema, data-source adapter |
+| `inbox/` | Read-only IMAP client, email parsing, wording rules, job matching, suggestions |
+| `calendar_file.py` | Next steps as `.ics` |
 | `notify.py`, `agenda.py`, `doctor.py`, `backup.py` | Notifications, follow-up agenda and digest, readiness checks, backup mirror |
 | `llm/` | One OpenAI-compatible `/chat/completions` client; structured JSON output with fallbacks |
 
@@ -65,7 +71,8 @@ Started in the app's lifespan; each one survives its own errors and never blocks
 | Pipeline worker | continuously, every 5 s when idle | one job at a time through score → tailor → fill; scheduled discovery |
 | Notion syncer | after every commit that changes a job, and every 30 s | push, then pull every `NOTION_PULL_INTERVAL_S` |
 | Backup mirror | every `BACKUP_INTERVAL_S` | incremental copy; full check every 6 h |
-| Agenda | every 5 minutes | once a day: automatic "No response", then the digest |
+| Inbox reader | every `INBOX_INTERVAL_MIN` minutes | reads new email, stores suggestions |
+| Agenda | every minute | reminders; once a day: automatic "No response", then the digest |
 
 ### Change tracking
 

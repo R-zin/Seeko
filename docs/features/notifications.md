@@ -36,9 +36,14 @@ and press **Save & send test**.
 | `failed` | a job failed for good (after any automatic retries) |
 | `new_jobs` | a search saved new jobs (the best five are listed) |
 | `digest` | the daily follow-up digest |
+| `inbox` | the [inbox reader](inbox.md) found news about an application (which job and what kind; never the email's text) |
+| `reminder` | a next step with a time starts within `REMIND_BEFORE_MIN` minutes |
 
 The same message is not repeated within ten minutes, and a webhook that does not answer never slows down or fails the
 pipeline. Links point at `APP_URL`.
+
+!!! note "Upgrading"
+    If you saved settings before `inbox` and `reminder` existed, tick them once under Setup → Notifications.
 
 ## Agenda
 
@@ -49,6 +54,16 @@ Tracker → **Agenda** shows, and the daily digest sends:
   booked.
 - **Closing soon** — open jobs you have not applied to, closing within five days.
 - Forms waiting for approval and questions waiting for an answer.
+
+### Reminders and calendar
+
+Give a next step a **time** and Seeko reminds you `REMIND_BEFORE_MIN` (60) minutes before through your webhook, once.
+Move it and you are reminded again.
+
+**Add to calendar** on a job, or **Calendar file** in the Agenda for all upcoming steps, downloads an `.ics` file for
+Google, Apple or Outlook calendar. Timed steps are one hour long with an alarm; steps without a time are all-day events.
+Importing again updates the same events. A calendar app on the same computer can also subscribe to
+`http://127.0.0.1:8000/api/agenda/calendar.ics`.
 
 ### Daily digest
 
