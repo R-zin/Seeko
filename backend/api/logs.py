@@ -1,11 +1,12 @@
 from fastapi import APIRouter
 from db import LogEntry, SessionLocal
 
-router = APIRouter(prefix="/api/logs")
+router = APIRouter(prefix="/api/logs", tags=["Log"])
 
 
 @router.get("")
 def logs(level: str | None = None, limit: int = 200):
+    """Most recent log entries, optionally filtered by level."""
     with SessionLocal() as s:
         q = s.query(LogEntry).order_by(LogEntry.id.desc())
         if level: q = q.filter(LogEntry.level == level)

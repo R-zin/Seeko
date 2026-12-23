@@ -14,7 +14,7 @@ from tailor.cover_letter import generate_cover_letter
 from workers.notion_service import NotionSync
 from applier.answers import questions_for
 
-router = APIRouter(prefix="/api/jobs")
+router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
 
 
 _iso = lambda d: d.isoformat() if d else None
@@ -125,11 +125,13 @@ class Tracking(BaseModel):
 
 @router.get("/application-statuses")
 def application_statuses():
+    """Application statuses with their labels."""
     return [{"key": k, "label": v} for k, v in APPLICATION_STATUSES.items()]
 
 
 @router.patch("/{job_id}")
 def update_tracking(job_id: str, b: Tracking):
+    """Update your tracking of a job (application status, applied date, next step, notes); synced to Notion."""
     fields = b.model_dump(exclude_unset=True)
     if "application_status" in fields and not (fields["application_status"] or "").strip():
         raise HTTPException(422, "application_status cannot be empty")
@@ -145,6 +147,7 @@ def update_tracking(job_id: str, b: Tracking):
 
 @router.get("/{job_id}")
 def detail(job_id: str):
+    """One job with its description, tailoring diff and report, artifacts and open questions."""
     with SessionLocal() as s:
         j = s.get(Job, job_id)
         if not j: raise HTTPException(404)
@@ -157,6 +160,7 @@ def detail(job_id: str):
 
 @router.get("/{job_id}/pdf")
 def pdf(job_id: str):
+    """The tailored résumé PDF for a job."""
     p = ARTIFACTS_DIR / job_id / "tailored_resume.pdf"
     if not p.exists(): raise HTTPException(404)
     return FileResponse(p, media_type="application/pdf")
@@ -164,6 +168,7 @@ def pdf(job_id: str):
 
 @router.get("/{job_id}/screenshot")
 def shot(job_id: str):
+    """Screenshot of the filled application form."""
     p = ARTIFACTS_DIR / job_id / "filled_form.png"
     if not p.exists(): raise HTTPException(404)
     return FileResponse(p, media_type="image/png")
@@ -171,6 +176,7 @@ def shot(job_id: str):
 
 @router.post("/{job_id}/cover-letter")
 async def cover_letter(job_id: str):
+    """Draft a cover letter from your résumé, profile and the job description only."""
     with SessionLocal() as s:
         j = s.get(Job, job_id)
         if not j: raise HTTPException(404)

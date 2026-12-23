@@ -3,7 +3,7 @@ from pydantic import BaseModel, Field
 from applier import answers
 from workers import pipeline
 
-router = APIRouter(prefix="/api/answers")
+router = APIRouter(prefix="/api/answers", tags=["Answer bank"])
 
 
 class NewAnswer(BaseModel):
@@ -38,5 +38,6 @@ async def answer(key: str, b: AnswerIn):
 
 @router.delete("/{key}")
 def remove(key: str):
+    """Delete a question and its answer from the bank."""
     if not answers.delete_answer(key): raise HTTPException(404, "unknown question")
     return {"ok": True}

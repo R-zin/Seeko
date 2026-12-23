@@ -1,7 +1,7 @@
 from fastapi import APIRouter
 import doctor
 
-router = APIRouter(prefix="/api")
+router = APIRouter(prefix="/api", tags=["Readiness"])
 
 
 @router.get("/doctor")
