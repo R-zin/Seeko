@@ -10,6 +10,8 @@ erDiagram
     jobs ||--o{ job_events : "timeline"
     jobs |o--o{ inbox_messages : "about"
     jobs }o--o{ answer_bank : "waiting_on (keys)"
+    jobs ||--o{ referrals : "about"
+    contacts ||--o{ referrals : "asked"
     jobs {
         string id PK
         string status "pipeline stage"
@@ -77,6 +79,8 @@ erDiagram
 | `answer_bank` | Questions from application forms, with your answers |
 | `job_events` | The timeline: one row per change of application status or next step, written by a database event whoever makes the change |
 | `inbox_messages` | Extracts of emails matched to a job, and what you decided |
+| `contacts` | People you know, with a normalized company name for matching jobs |
+| `referrals` | Where asking one contact about one job stands |
 | `app_state` | Small key/value state (last digest day, last Notion pull, page budgets per site…) |
 | `logs` | The activity log shown in the Tracker |
 
@@ -151,6 +155,7 @@ LangGraph checkpoints (for resuming a search) are kept in their own tables, crea
 | `0004` | Application tracking, Notion sync bookkeeping, `updated_at` on jobs and runs |
 | `0005` | `answer_bank`, `app_state`, `origin`, `waiting_on`, `attempts` / `retry_at` |
 | `0006` | `job_events`, `inbox_messages`, `next_step_time`; one timeline entry for each earlier application |
+| `0007` | `contacts`, `referrals`; `fit` (reasons, skip reason), `reopened_at`, `times_reopened` on jobs |
 
 !!! note "Changing the schema"
     A new column or table needs a migration: `tests/test_jobsearch_store.py::test_migrations_match_models` fails

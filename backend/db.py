@@ -95,6 +95,10 @@ class Job(Base):
     waiting_on: Mapped[list | None] = mapped_column(JSONType, nullable=True)
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     retry_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    # 0007: why it scored as it did {reasoning, matched, skipped, overridden}, and postings that closed and came back.
+    fit: Mapped[dict | None] = mapped_column(JSONType, nullable=True)
+    reopened_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    times_reopened: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
 
 # What the user tracks after (or instead of) Seeko applying. Free text is allowed too (a custom option made in Notion).
@@ -215,6 +219,35 @@ class InboxMessage(Base):
     # pending (waiting for you) | accepted | dismissed | noted (told Seeko nothing new)
     state: Mapped[str] = mapped_column(String, default="pending", server_default="pending")
     created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class Contact(Base):
+    """Someone you know at a company (contacts.py). Never sent anywhere."""
+    __tablename__ = "contacts"
+    __table_args__ = (Index("ix_contacts_company_key", "company_key"),)
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    name: Mapped[str] = mapped_column(String)
+    company: Mapped[str] = mapped_column(String)
+    company_key: Mapped[str] = mapped_column(String)                     # scraper.dedupe.norm_text(company)
+    role: Mapped[str] = mapped_column(String, default="", server_default="")
+    relation: Mapped[str] = mapped_column(String, default="", server_default="")   # contacts.RELATIONS
+    email: Mapped[str] = mapped_column(String, default="", server_default="")
+    link: Mapped[str] = mapped_column(String, default="", server_default="")
+    notes: Mapped[str] = mapped_column(Text, default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
+
+
+class Referral(Base):
+    """Asking one contact about one job."""
+    __tablename__ = "referrals"
+    __table_args__ = (UniqueConstraint("job_id", "contact_id"), Index("ix_referrals_contact_id", "contact_id"))
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    job_id: Mapped[str] = mapped_column(String, ForeignKey("jobs.id", ondelete="CASCADE"))
+    contact_id: Mapped[int] = mapped_column(Integer, ForeignKey("contacts.id", ondelete="CASCADE"))
+    state: Mapped[str] = mapped_column(String)                           # contacts.STATES
+    asked_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(DateTime, default=utcnow, onupdate=utcnow)
 
 

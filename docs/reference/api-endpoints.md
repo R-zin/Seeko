@@ -2,7 +2,7 @@
 
 # Endpoints
 
-All 67 endpoints, grouped as in the live explorer at `/docs`. Paths are relative to the API (`http://127.0.0.1:8000`).
+All 74 endpoints, grouped as in the live explorer at `/docs`. Paths are relative to the API (`http://127.0.0.1:8000`).
 
 ## Pipeline
 
@@ -38,6 +38,7 @@ Every job Seeko has seen: list, search, export, add your own, track your applica
 | `GET` | `/api/jobs/{job_id}/calendar.ics` | The job's next step as a calendar file. |
 | `GET` | `/api/jobs/{job_id}/pdf` | The tailored résumé PDF for a job. |
 | `GET` | `/api/jobs/{job_id}/screenshot` | Screenshot of the filled application form. |
+| `POST` | `/api/jobs/{job_id}/score` | Score a job again and keep the reasons. Does not change its pipeline status. |
 | `POST` | `/api/jobs/{job_id}/cover-letter` | Draft a cover letter from your résumé, profile and the job description only. |
 
 ## Answer bank
@@ -86,6 +87,19 @@ Read-only inbox reader: emails about your applications, as suggestions you accep
 | `POST` | `/api/inbox/test` | Log in to the mailbox and open the folder (read-only), without reading any message. |
 | `POST` | `/api/inbox/scan` | Read new email now. `again=true` goes back over the last INBOX_LOOKBACK_DAYS days. <br><small>Query: `again`</small> |
 | `POST` | `/api/inbox/disconnect` | Forget the app password and delete every stored email extract. Changes you accepted stay. |
+
+## Contacts
+
+People you know at companies, and asking them for a referral.
+
+| Method | Path | What it does |
+| --- | --- | --- |
+| `GET` | `/api/contacts` | People you know, by company. `q` searches name, company and role. <br><small>Query: `q`, `limit`</small> |
+| `POST` | `/api/contacts` | Add a contact (name and company are required). |
+| `PATCH` | `/api/contacts/{contact_id}` | Change a contact. |
+| `DELETE` | `/api/contacts/{contact_id}` | Delete a contact and what was noted about asking them. |
+| `POST` | `/api/contacts/import` | Import LinkedIn's Connections.csv (your own data export). Safe to repeat. |
+| `PUT` | `/api/jobs/{job_id}/referrals/{contact_id}` | Note where asking this person about this job stands. Seeko sends nothing. |
 
 ## Résumé
 

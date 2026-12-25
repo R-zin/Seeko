@@ -24,7 +24,7 @@ In the Pipeline, press **＋ Add a job by link** (or ++ctrl+k++ → *Add a job b
 Then choose:
 
 - **Tailor and fill it (waits for your approval)**: the job enters the pipeline. Jobs you add are never skipped for a
-  low match score: you chose them.
+  low match score or a deal-breaker: you chose them.
 - **I applied already — just track it**: the job is stored as *tracked* with application status *Applied*, dated
   today. Seeko never applies to it.
 

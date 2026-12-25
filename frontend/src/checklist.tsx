@@ -56,7 +56,7 @@ export function Checklist() {
 }
 
 const SECTIONS = [['00', 'Checklist'], ['01', 'Model'], ['02', 'Résumé'], ['03', 'Candidate'], ['04', 'Search'], ['05', 'Answers'],
-  ['06', 'Sources'], ['07', 'Notion'], ['08', 'Backup'], ['09', 'Notifications'], ['10', 'Inbox']]
+  ['06', 'Sources'], ['07', 'Notion'], ['08', 'Backup'], ['09', 'Notifications'], ['10', 'Inbox'], ['11', 'Contacts']]
 
 /** Setup's sticky index: readiness ring, section links with problem badges, and the section in view highlighted. */
 export function SetupNav() {

@@ -66,6 +66,7 @@ Each step runs on its own in a background worker. You decide how far it may go:
 | --- | --- |
 | **Careful discovery** | Greenhouse, Lever, Ashby and Workday boards through their public APIs; any other careers page browsed politely; LinkedIn, Indeed, Glassdoor and Internshala if you opt in. Known postings are never opened twice. |
 | **Honest tailoring** | The model may only reword your summary, reorder skills and rephrase bullets. Every edit is checked; anything that adds a number, a tool or a fact is rejected. |
+| **Better choices** | Why each job matches, deal-breakers checked before the model is called, signs of a stale posting, and who you know at the company. |
 | **Form filling** | Fields are answered from your profile, your résumé and your saved answers. Unknown required questions are asked once, then remembered. |
 | **Tracking** | Application board, a dated timeline per job, replies picked up from your inbox (read-only, you confirm each one), calendar file, follow-up agenda, daily digest, full-text search over every saved job description, CSV/JSON export. |
 | **Integrations** | Live two-way Notion database, Slack / Discord / ntfy notifications, a backup PostgreSQL server. |

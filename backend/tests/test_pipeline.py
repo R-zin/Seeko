@@ -2,6 +2,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 import db
+from config.profile import CandidateProfile
 from db import Job
 from workers import pipeline as P
 
@@ -118,7 +119,7 @@ def test_queue_order_deadline_mine_stage_score(session):
 
 async def test_transient_failures_retry_with_backoff_then_fail(session, monkeypatch):
     import httpx, openai
-    monkeypatch.setattr(P, "load_profile", lambda: None); monkeypatch.setattr(P, "load_resume", lambda: "")
+    monkeypatch.setattr(P, "load_profile", CandidateProfile); monkeypatch.setattr(P, "load_resume", lambda: "")
     calls = []
 
     async def flaky(*a, **k):

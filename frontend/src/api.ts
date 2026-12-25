@@ -24,6 +24,7 @@ export interface Job {
   application_status: string; next_step: string; next_step_date: string | null; next_step_time: string; notes: string
   notion_state: 'synced' | 'pending' | 'error' | 'deleted' | 'off'; notion_error: string
   origin: 'search' | 'user'; attempts: number; retry_at: string | null
+  skip_reason: string; knows?: number   /* people you know there (lists only) */
 }
 
 export type Tracking = Partial<Pick<Job, 'application_status' | 'next_step' | 'next_step_date' | 'next_step_time' | 'notes'>> & { applied_at?: string | null }
@@ -36,7 +37,7 @@ export const APPLICATION_STATUSES: [string, string][] = [
 export const appLabel = (k: string) => APPLICATION_STATUSES.find(([x]) => x === k)?.[1] ?? k
 
 /** One entry of a job's history (oldest first). source "" = recorded before Seeko kept a history. */
-export interface TimelineEvent { at: string; kind: 'found' | 'status' | 'next_step' | 'email'; old: string; new: string
+export interface TimelineEvent { at: string; kind: 'found' | 'status' | 'next_step' | 'email' | 'referral'; old: string; new: string
   source: 'you' | 'notion' | 'email' | 'seeko' | ''; detail: string }
 
 type JobRef = Pick<Job, 'id' | 'title' | 'company' | 'application_status'>
@@ -69,7 +70,13 @@ export interface SearchRun {
     progress?: { step: string; leads: number; read: number; sources_done: string[]; at?: string }
   }
 }
-export interface JobDetail extends Job { diff: string; base_tex: string; tailored_tex: string; has_pdf: boolean; has_screenshot: boolean; cover_letter: string; jd_text: string; tailor_report: TailorReport | null; questions: SavedQ[] }
+export interface JobDetail extends Job { diff: string; base_tex: string; tailored_tex: string; has_pdf: boolean; has_screenshot: boolean; cover_letter: string; jd_text: string; tailor_report: TailorReport | null; questions: SavedQ[]
+  fit: { reasoning: string; matched: string[]; findings: Finding[] }; freshness: { level: 'warn' | 'good' | 'info'; text: string }[]; contacts: JobContact[] }
+
+/** Something the posting states (pay, sponsorship, seniority), with the words it came from. */
+export interface Finding { key: string; level: 'break' | 'warn' | 'good' | 'info'; text: string; quote: string }
+export interface Contact { id: number; name: string; company: string; role: string; relation: string; email: string; link: string; notes: string }
+export interface JobContact extends Contact { state: string | null; draft: { subject: string; text: string } }
 
 /** A form question in the answer bank. `answer` null (or not fitting `options`) = waiting for you. */
 export interface SavedQ { key: string; question: string; kind: string; options: string[]; answer: string | null; source: string

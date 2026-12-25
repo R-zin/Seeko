@@ -12,7 +12,9 @@ from config.profile import load_profile, load_resume
 from db import utcnow, Job, SessionLocal, log
 from scraper.scorer import score_job
 from tailor.tailor import tailor_resume
+import contacts
 from applier import answers
+from fit import broken, findings
 from applier.engine import fill_application, submit
 from applier.extract import extract_fields
 from applier.gate import decide, pending
@@ -44,17 +46,43 @@ async def discover(trigger: str = "manual") -> int:
     return len(res["new_job_ids"])
 
 
+def reasons(sc) -> dict:
+    return {"reasoning": sc.reasoning.strip()[:1000], "matched": [str(k)[:80] for k in sc.matched_keywords[:30]]}
+
+
+async def rescore(job_id: str) -> float:
+    """Score a job again (new résumé, or scored before Seeko kept the reasons). Its place in the pipeline does not change."""
+    with SessionLocal() as s:
+        j = s.get(Job, job_id)
+        if j is None: raise LookupError(job_id)
+        args = (j.jd_text, j.title, j.company)
+    sc = await score_job(*args, load_resume())
+    with SessionLocal() as s:
+        j = s.get(Job, job_id)
+        j.score, j.missing_keywords, j.fit = sc.score, json.dumps(sc.missing_keywords), dict(j.fit or {}) | reasons(sc)
+        s.commit()
+    return sc.score
+
+
 async def process_job(job_id: str) -> None:
     st = get_settings(); prof = load_profile(); resume = load_resume()
     with SessionLocal() as s:
         j = s.get(Job, job_id)
         jd = dict(title=j.title, company=j.company, jd_text=j.jd_text, url=j.url, status=j.status, origin=j.origin)
+        job_type, kept = j.job_type, dict(j.fit or {})
     try:
+        facts = findings(jd["title"], jd["jd_text"], job_type, prof)
+        chosen = jd["origin"] == "user" or kept.get("overridden")     # you added it, or brought it back: never auto-skipped
+        if (why := broken(facts)) and not chosen and jd["status"] in ("scraped", "scored", "tailoring"):    # before any model call
+            _set(job_id, status="skipped", fit=kept | {"skipped": why})
+            log(f"skipped {jd['title']}: {why}", job_id=job_id); return
         if jd["status"] == "scraped":
             sc = await score_job(jd["jd_text"], jd["title"], jd["company"], resume)
             thr = prof.search.min_match_score or st.min_match_score
-            keep = sc.score >= thr or jd["origin"] == "user"     # a job you added yourself is never skipped for its score
-            _set(job_id, score=sc.score, missing_keywords=json.dumps(sc.missing_keywords), status="scored" if keep else "skipped")
+            keep = sc.score >= thr or chosen
+            why = "" if keep else f"Scored {sc.score}, below your minimum of {thr}"
+            _set(job_id, score=sc.score, missing_keywords=json.dumps(sc.missing_keywords), status="scored" if keep else "skipped",
+                 fit=kept | reasons(sc) | {"skipped": why})
             if not keep: log(f"skipped {jd['title']} ({sc.score}<{thr})", job_id=job_id); return
             jd["status"] = "scored"
         if jd["status"] in ("scored", "tailoring"):
@@ -87,6 +115,8 @@ async def apply_job(job_id: str, jd: dict) -> None:
         res = await fill_application(page, load_profile(), load_resume(), ARTIFACTS_DIR / job_id / "tailored_resume.pdf", jd,
                                      screenshot_to=ARTIFACTS_DIR / job_id / "filled_form.png", bank=bank, bank_facts=facts)
         action = decide(res)
+        if action == "submit" and (n := _undecided(job_id)):       # full-auto must not spend the chance of a referral
+            action = "referral"
         if action == "submit":
             await submit(page); _set(job_id, status="applied", applied_at=utcnow(), waiting_on=None)
             notify.emit("applied", f"Applied: {jd['title']} at {jd['company']}", "Submitted on its own (full-auto).",
@@ -99,13 +129,22 @@ async def apply_job(job_id: str, jd: dict) -> None:
             finally: await pw.stop()
     pending[job_id] = (pw, ctx, page)
     keys = answers.record_unanswered(res.questions, SessionLocal) if res.questions else []
+    if action == "referral": log(f"not submitted yet: you know {n} at {jd['company']}", "info", job_id)
     note = "" if res.ready else f"needs human: blockers={res.blockers} fields={res.needs_human}"
     _set(job_id, status="needs_review", error=note, waiting_on=keys or None)
     used = f" ({res.from_bank} from your saved answers)" if res.from_bank else ""
     log(f"awaiting review {jd['title']}{used} {note}", "warn" if note else "info", job_id)
     why = (f"Needs your answer to: {'; '.join(res.needs_human[:4])}" if res.needs_human else
-           f"Stopped at: {', '.join(res.blockers)}" if res.blockers else "The form is filled — approve to submit.")
+           f"Stopped at: {', '.join(res.blockers)}" if res.blockers else
+           "You know someone there: ask for a referral first?" if action == "referral" else "The form is filled — approve to submit.")
     notify.emit("needs_review", f"Review: {jd['title']} at {jd['company']}", why, notify.link("pipeline"), {"job_id": job_id})
+
+
+def _undecided(job_id: str) -> int:
+    try:
+        with SessionLocal() as s: return contacts.undecided(s, job_id)
+    except Exception as e:
+        log(f"contacts unavailable: {e}", "warn", job_id); return 0
 
 
 async def learn_from_page(job_id: str, page) -> int:
@@ -193,6 +232,7 @@ def retry(job_id: str) -> str | None:
         if (ARTIFACTS_DIR / job_id / "tailored_resume.pdf").exists(): j.status = "tailored"
         elif j.score is not None: j.status = "scored"
         else: j.status = "scraped"
+        if (j.fit or {}).get("skipped"): j.fit = dict(j.fit) | {"skipped": "", "overridden": True}      # you decided: not skipped again
         j.error, j.attempts, j.retry_at = "", 0, None; s.commit(); return j.status
 
 

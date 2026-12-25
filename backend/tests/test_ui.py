@@ -166,3 +166,39 @@ async def test_setup_inbox_section(server, page):
     assert await sec.get_by_role("button", name="Save & test").is_disabled()      # needs an address and an app password
     assert not await sec.get_by_label("Let the model read unclear emails").is_checked()
     assert page.errors == []
+
+
+async def test_why_panel_and_asking_for_a_referral(server, page):
+    """A job in review shows why it matches and who you know there; asking is recorded, and nothing is sent."""
+    from db import Contact
+    with db.SessionLocal() as s:
+        s.merge(Job(id="ui-fit", source="greenhouse", company="Wayne Inc", title="Senior Data Engineer", url="https://jobs.test/ui-fit",
+                    canonical_url="https://jobs.test/ui-fit", dedupe_key="ui|ui-fit", status="needs_review", score=88, posted_at=utcnow() - timedelta(days=45),
+                    jd_text="Salary: $120,000 - $150,000 per year. 5+ years of experience required.",
+                    fit={"reasoning": "Strong overlap in Python and Airflow.", "matched": ["Python"], "skipped": ""}))
+        s.add(Contact(name="Dana Lee", company="Wayne", company_key="wayne", relation="colleague")); s.commit()
+    await page.goto(server + "/#pipeline")
+    await page.get_by_role("heading", name="Queue").wait_for()
+    await page.evaluate("window.dispatchEvent(new CustomEvent('seeko:select-job', { detail: 'ui-fit' }))")
+    why = page.get_by_role("region", name="Why this job")
+    await why.get_by_text("Strong overlap in Python and Airflow.").wait_for()
+    facts = await why.get_by_role("list", name="From the posting").inner_text()
+    assert "USD 120,000 – 150,000 a year" in facts and "5+ years" in facts and "Posted 45 days ago" in facts
+    note = page.get_by_role("note").filter(has_text="You know Dana Lee at Wayne Inc")
+    await note.wait_for()
+    people = page.get_by_role("region", name="People you know")
+    await people.get_by_role("button", name="Draft message").click()
+    assert (await people.get_by_label("Message to Dana Lee").input_value()).startswith("Hi Dana,")
+    await people.get_by_label("Referral from Dana Lee").select_option("asked")
+    await note.wait_for(state="detached")
+    assert page.errors == []
+
+
+async def test_setup_deal_breakers_and_contacts(server, page):
+    await page.goto(server + "/#setup")
+    await page.locator("section#s-04").get_by_label("Minimum pay, a year").wait_for()
+    sec = page.locator("section#s-11")
+    await sec.get_by_label("LinkedIn Connections.csv").set_input_files({"name": "Connections.csv", "mimeType": "text/csv", "buffer":
+        b"First Name,Last Name,URL,Email Address,Company,Position,Connected On\nLin,Park,https://www.linkedin.com/in/lin,,Stark,CTO,01 Jan 2024\n"})
+    await sec.get_by_role("list", name="Contacts").get_by_text("Lin Park").wait_for()
+    assert page.errors == []

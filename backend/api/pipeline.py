@@ -15,7 +15,7 @@ router = APIRouter(prefix="/api/pipeline", tags=["Pipeline"])
 def status():
     """Worker state: paused, searching, submissions today, daily cap, forms ready to submit."""
     return {"paused": P.state["paused"], "running": P.state["running"], "searching": search.is_running(), "applied_today": applied_today(),
-            "ready_to_submit": len(P.ready_ids()),
+            "ready_to_submit": len(P.ready_ids()), "ready_with_contacts": sum(1 for i in P.ready_ids() if P._undecided(i)),
             "daily_cap": get_settings().daily_apply_cap, "llm_configured": P.llm_configured(), "approval_mode": get_settings().approval_mode}
 
 

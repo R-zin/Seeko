@@ -12,6 +12,7 @@ history. It is built to keep that data local and to act only within limits you s
 | Job descriptions, résumé text, form questions | — | your model endpoint (`LLM_BASE_URL`), to score, tailor and map fields |
 | Tracked jobs (fields in the Notion table) | — | your Notion database, if connected |
 | Email matched to a job (short extracts) | database | your model endpoint, only if you turn on *Let the model read unclear emails* |
+| Contacts and referral notes | database | your backup server, if set. Never the model, Notion or your webhook |
 | Event summaries (company, title, status) | — | your webhook, if set |
 | Browser sign-ins for job boards | `browser_data/` | the job boards themselves |
 

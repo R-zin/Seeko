@@ -91,9 +91,11 @@ nav:
       - Palette & shortcuts: guide/shortcuts.md
   - Features:
       - Job search: features/job-search.md
+      - Choosing jobs: features/choosing-jobs.md
       - Résumé tailoring: features/resume-tailoring.md
       - Applying: features/applying.md
       - Adding jobs: features/adding-jobs.md
+      - Contacts & referrals: features/contacts.md
       - Inbox reader: features/inbox.md
       - Notion sync: features/notion.md
       - Backup server: features/backup.md

@@ -3,6 +3,7 @@ import ReactDiffViewer from 'react-diff-viewer-continued'
 import { api, type Job, type JobDetail, type TailorReport } from '../api'
 import { Badge, Figure, Kicker, Msg, btn2Cls, btnAccentCls, btnCls, linkBtnCls, toast, useAction, useDark } from '../ui'
 import { TrackingPanel } from '../tracking'
+import { PeoplePanel, WhyPanel } from '../fit'
 import { ReadinessBanner } from '../checklist'
 import { AddJob, type Capture } from '../addjob'
 import { JobQuestions } from '../answers'
@@ -83,6 +84,8 @@ function Review({ id, onChange }: { id: string; onChange: () => void }) {
   })
   const retry = () => a.run(async () => { const r = await api(`/pipeline/jobs/${id}/retry`, { method: 'POST' }); onChange(); setD({ ...d, status: r.status }); return `Re-queued at “${r.status}”.` })
   const awaiting = d.status === 'needs_review'
+  const reload = () => { api(`/jobs/${id}`).then(setD).catch(() => {}); onChange() }
+  const askFirst = awaiting && d.contacts.length > 0 && d.contacts.every(c => !c.state)
 
   return (
     <article>
@@ -104,13 +107,16 @@ function Review({ id, onChange }: { id: string; onChange: () => void }) {
           <button className={btnAccentCls} disabled={a.busy} onClick={() => confirm(`Submit the application to ${d.company} now?`) && act('approve')}>Approve &amp; submit</button>
           <button className={btn2Cls} disabled={a.busy} onClick={() => act('skip')}>Skip</button>
         </> : ['failed', 'skipped'].includes(d.status) ? <>
-          <span className="mr-auto text-[14px] text-mute">This job is closed.</span>
+          <span className="mr-auto text-[14px] text-mute">{d.skip_reason ? <><span className="font-medium text-ink">Skipped:</span> {d.skip_reason}</> : d.status === 'skipped' ? 'Skipped.' : 'This job failed.'}</span>
           <button className={btn2Cls} disabled={a.busy} onClick={retry}>Retry</button>
         </> : <>
           <span className="mr-auto text-[14px] text-mute">{d.status === 'applied' ? `Applied${d.applied_at ? ' on ' + d.applied_at.slice(0, 10) : ''}.` : 'Working — the review opens once the form is filled.'}</span>
           {d.status !== 'applied' && <button className={btn2Cls} disabled={a.busy} onClick={() => act('skip')}>Skip</button>}
         </>}
       </div>
+      {askFirst && <p role="note" className="anim-fade mt-3 flex flex-wrap items-baseline gap-x-3 rounded-lg border border-dashed border-ink px-4 py-3 text-[14px]">
+        <span>You know {d.contacts.length === 1 ? d.contacts[0].name : `${d.contacts.length} people`} at {d.company}. Ask for a referral before you apply?</span>
+        <button className="font-semibold underline underline-offset-4" onClick={() => document.getElementById('people')?.scrollIntoView({ behavior: 'smooth' })}>See who</button></p>}
       <Msg m={a.msg} />
       {d.error && !(awaiting && d.questions.length && d.error.startsWith('needs human: blockers=[]')) &&
         <p className="mt-4 border-l-2 border-warn pl-3 text-[13px] leading-relaxed text-warn">{d.error}</p>}
@@ -118,6 +124,9 @@ function Review({ id, onChange }: { id: string; onChange: () => void }) {
       {note && <Msg m={{ ok: true, text: note }} />}
       {awaiting && <JobQuestions key={d.id + d.questions.length} questions={d.questions}
         onSaved={m => { setNote(m); api(`/jobs/${id}`).then(setD).catch(() => {}); onChange() }} />}
+
+      <WhyPanel d={d} reload={reload} />
+      <PeoplePanel d={d} reload={reload} />
 
       <TrackingPanel job={d} onSaved={j => { setD({ ...d, ...j }); onChange() }} />
 
@@ -275,7 +284,7 @@ export default function Pipeline({ capture = null }: { capture?: Capture | null 
           {st?.searching ? <><i className="h-1.5 w-1.5 rounded-full bg-paper pulse" />Searching…</> : 'Run discovery'}</button>
         <button className={btn2Cls} onClick={() => api(`/pipeline/${st?.paused ? 'resume' : 'pause'}`, { method: 'POST' }).then(() => { load(); toast(st?.paused ? 'Worker resumed' : 'Worker paused') })}>{st?.paused ? 'Resume worker' : 'Pause worker'}</button>
         {st?.ready_to_submit > 0 && (
-          <button className={btnAccentCls + ' anim-pop'} disabled={a.busy} onClick={() => confirm(`Submit ${st.ready_to_submit} completely filled application(s) now?`) && a.run(async () => {
+          <button className={btnAccentCls + ' anim-pop'} disabled={a.busy} onClick={() => confirm(`Submit ${st.ready_to_submit} completely filled application(s) now?${st.ready_with_contacts ? ` You know someone at the company for ${st.ready_with_contacts} of them and have not decided about asking for a referral.` : ''}`) && a.run(async () => {
             const r = await api<{ approved: string[] }>('/pipeline/approve-ready', { method: 'POST' }); load()
             return `Submitted ${r.approved.length} application(s).`
           })}>Approve all ready ({st.ready_to_submit})</button>
@@ -312,7 +321,7 @@ export default function Pipeline({ capture = null }: { capture?: Capture | null 
                     className={`grid w-full grid-cols-[1fr_auto] items-start gap-x-3 rounded-lg border p-3.5 text-left transition-[background-color,color,border-color,transform,box-shadow] duration-200 ease-out ${on ? 'border-ink bg-ink text-paper shadow-[var(--shadow)]' : 'border-hair hover:-translate-y-px hover:border-ink-2 hover:shadow-[var(--shadow)]'}`}>
                     <span className="min-w-0">
                       <span className="block truncate text-[15px] font-semibold leading-tight tracking-[-0.01em]">{j.title}</span>
-                      <span className={`mt-1 block truncate text-[12.5px] ${on ? 'text-paper/70' : 'text-mute'}`}>{j.closed_at && <span className="font-semibold">Closed · </span>}{j.job_type === 'internship' && <span className="font-semibold">Internship · </span>}{j.company} · {j.source}{j.origin === 'user' ? ' · added by you' : ''}</span>
+                      <span className={`mt-1 block truncate text-[12.5px] ${on ? 'text-paper/70' : 'text-mute'}`}>{j.closed_at && <span className="font-semibold">Closed · </span>}{j.job_type === 'internship' && <span className="font-semibold">Internship · </span>}{j.company} · {j.source}{j.origin === 'user' ? ' · added by you' : ''}{j.knows ? ` · you know ${j.knows}` : ''}</span>
                       <span className="mt-2.5 block">{on ? <span className="rounded-full border border-paper/40 px-2 py-[2px] text-[10.5px] font-semibold uppercase tracking-[0.08em]">{j.status.replace('_', ' ')}</span> : <Badge s={j.status} />}</span>
                     </span>
                     <span className="text-right">

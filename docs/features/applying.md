@@ -39,6 +39,7 @@ sequenceDiagram
 | --- | --- | --- |
 | Clean form, under the daily cap | waits for you | **submitted** |
 | Daily cap reached | waits for you | waits for you |
+| You know someone there and have not decided about asking | waits for you | waits for you |
 | CAPTCHA, 2FA or login wall | waits for you | paused for you |
 | Required question nobody could answer | waits for you, with the questions | paused for you |
 

@@ -102,6 +102,10 @@ LangGraph Studio: `pip install "langgraph-cli[inmem]"` and `langgraph dev` in `b
   the model reads unclear emails only if you allow it.
 - **Timeline, times and calendar.** Every job keeps a dated history of its application. Next steps can have a time, an `.ics` file
   for your calendar, and a reminder.
+- **Why this job, and deal-breakers.** Each review shows why the job matches, what it says about pay, sponsorship and seniority,
+  and signs of a stale posting. Set deal-breakers under Setup → *Search* to skip jobs before the model reads them.
+- **Contacts & referrals.** Import your LinkedIn connections file and Seeko tells you who you know before you apply, with a draft
+  message that you send yourself.
 - **Agenda & follow-ups.** Tracker → *01 Agenda*: next steps due (overdue first), applications with no news for
   `FOLLOWUP_AFTER_DAYS` (one click: no response / rejected / interviewing), postings closing within 5 days that you have not
   applied to, and what is waiting for you. The same list is the daily digest at `DIGEST_HOUR` (local). Optionally

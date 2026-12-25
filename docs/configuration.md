@@ -104,7 +104,9 @@ The candidate profile lives in `data/candidate_profile.json` and is edited under
                    "salary_expectation": "", "notice_period": "", "years_experience": 0 },
   "search": { "role_titles": [], "keywords": [], "locations": [], "remote_only": false,
               "excluded_companies": [], "min_match_score": 60, "watchlist_urls": [],
-              "job_types": ["job", "internship"], "max_age_days": 30 }
+              "job_types": ["job", "internship"], "max_age_days": 30,
+              "deal_breakers": { "min_salary": 0, "salary_currency": "USD", "no_sponsorship": false,
+                                 "max_years": 0, "avoid_levels": [], "phrases": [] } }
 }
 ```
 

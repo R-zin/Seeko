@@ -4,6 +4,7 @@ import { ResumeSection } from '../resume'
 import { Checklist, SetupNav } from '../checklist'
 import { AnswersSection } from '../answers'
 import { InboxSection } from '../inbox'
+import { ContactsSection, DealBreakers } from '../fit'
 import { Check, Field, Kicker, Msg, Section, SectionPanels, areaCls, btn2Cls, btnCls, inputCls, linkBtnCls, useAction } from '../ui'
 
 /** Comma-separated list input that keeps the raw text while typing (commas would otherwise vanish). */
@@ -141,6 +142,8 @@ function ProfileSections() {
             <input type="number" min={0} className={inputCls + ' tabular-nums'} value={p.search.max_age_days} onChange={e => up('search', 'max_age_days', Math.max(0, +e.target.value))} />
           </Field>
         </div>
+        <DealBreakers v={p.search.deal_breakers} set={v => up('search', 'deal_breakers', v)} needsSponsorship={p.application.needs_sponsorship}
+          phrases={<ListInput value={p.search.deal_breakers.phrases} onChange={v => up('search', 'deal_breakers', { ...p.search.deal_breakers, phrases: v })} placeholder="security clearance" />} />
         <Field label="Company career pages" hint="One URL per line. Greenhouse, Lever, Ashby and Workday boards are read through their APIs; any other careers page is browsed (robots.txt is respected)." className="mt-8">
           <textarea className={areaCls + ' font-mono text-[13px]'} rows={5} spellCheck={false}
             value={p.search.watchlist_urls.join('\n')}
@@ -410,7 +413,7 @@ export default function Setup() {
     <div className="grid grid-cols-12 gap-x-10">
       <aside className="col-span-12 hidden lg:col-span-3 lg:block"><SetupNav /></aside>
       <div className="col-span-12 lg:col-span-9">
-        <SectionPanels><Checklist /><ModelSection /><ResumeSection /><ProfileSections /><AnswersSection /><SourcesSection /><NotionSection /><BackupSection /><NotifySection /><InboxSection /></SectionPanels>
+        <SectionPanels><Checklist /><ModelSection /><ResumeSection /><ProfileSections /><AnswersSection /><SourcesSection /><NotionSection /><BackupSection /><NotifySection /><InboxSection /><ContactsSection /></SectionPanels>
       </div>
     </div>
   )

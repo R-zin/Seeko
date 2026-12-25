@@ -47,7 +47,7 @@ flowchart TB
 | Module | Responsibility |
 | --- | --- |
 | `main.py` | App, lifespan (migrations, crash recovery, background tasks), cross-site write guard, router registration, serves the built UI |
-| `api/` | One router per area (pipeline, jobs, answers, search, agenda, inbox, resume, settings, llm, notion, notify, backup, doctor, logs) |
+| `api/` | One router per area (pipeline, jobs, answers, search, agenda, inbox, contacts, resume, settings, llm, notion, notify, backup, doctor, logs) |
 | `db.py` | SQLAlchemy models, lazy engine (embedded PostgreSQL when `DATABASE_URL` is empty), Alembic migrations, change events that mark jobs for Notion |
 | `workers/pipeline.py` | The single background loop: picks the next job (`next_job_id`), scores, tailors, fills; retries transient failures; approve / skip / refill |
 | `workers/notion_service.py` | Live Notion sync: push dirty jobs, pull two-way edits, three-way merge |
@@ -58,6 +58,8 @@ flowchart TB
 | `applier/` | Field extraction, answer bank, model field mapping, filling, the approval gate |
 | `mcp_notion/` | Notion MCP client, tracker schema, data-source adapter |
 | `inbox/` | Read-only IMAP client, email parsing, wording rules, job matching, suggestions |
+| `fit.py`, `freshness.py` | What a posting says about pay, sponsorship and seniority, deal-breakers; hints about its age. Rules only, no model |
+| `contacts.py` | People you know, referral states, message template, LinkedIn CSV import |
 | `calendar_file.py` | Next steps as `.ics` |
 | `notify.py`, `agenda.py`, `doctor.py`, `backup.py` | Notifications, follow-up agenda and digest, readiness checks, backup mirror |
 | `llm/` | One OpenAI-compatible `/chat/completions` client; structured JSON output with fallbacks |

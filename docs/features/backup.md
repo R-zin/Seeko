@@ -1,7 +1,7 @@
 # Backup database
 
 Point Seeko at a second PostgreSQL server and it keeps a live copy of every table there: jobs with their descriptions
-and tracking, search runs, sightings, rejected pages, logs, the answer bank and app state.
+and tracking, search runs, sightings, rejected pages, logs, the answer bank, contacts and app state.
 
 ## Turn it on
 

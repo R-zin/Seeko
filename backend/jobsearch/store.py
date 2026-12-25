@@ -175,7 +175,8 @@ class Store:
                     s.execute(update(Job).where(Job.id == job_id).values(last_seen_at=now, times_seen=Job.times_seen + 1))
                     bumped += 1
                     reopened += s.execute(update(Job).where(Job.id == job_id, Job.closed_at.is_not(None))
-                                          .values(closed_at=None, notion_dirty=True)).rowcount or 0
+                                          .values(closed_at=None, notion_dirty=True, reopened_at=now,
+                                                  times_reopened=Job.times_reopened + 1)).rowcount or 0
             closed = 0
             for board in listings:     # the API returned the company's whole board: what is missing has closed
                 closed += s.execute(update(Job).where(

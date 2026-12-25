@@ -69,6 +69,7 @@ window that opens, and close it.
 | Description | A real job description, not a listing or a login page. |
 
 Rejected pages are remembered with their reason, which you see per run under Tracker → Searches.
+Pay, sponsorship and seniority are checked later, on saved jobs: see [Choosing jobs](choosing-jobs.md#deal-breakers).
 
 ## Runs: progress, stop, resume
 
