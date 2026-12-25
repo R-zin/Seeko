@@ -8,12 +8,17 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field
 from config.settings import ARTIFACTS_DIR, get_settings
-from db import APPLICATION_STATUSES, InboxMessage, Job, JobEvent, SessionLocal, set_event_source, update_application, utcnow
+from db import APPLICATION_STATUSES, Contact, InboxMessage, Job, JobEvent, Referral, SessionLocal, set_event_source, update_application, utcnow
 from sqlalchemy import select
 from jobsearch.store import jobs_query
 from tailor.cover_letter import generate_cover_letter
 from workers.notion_service import NotionSync
 from applier.answers import questions_for
+import contacts
+from config.profile import load_profile
+from fit import as_dicts, findings
+from freshness import hints
+from scraper.dedupe import norm_text
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
 
@@ -30,7 +35,7 @@ def ser(j: Job) -> dict:
             "missing_keywords": json.loads(j.missing_keywords or "[]"), "discovered_at": j.discovered_at.isoformat(),
             "applied_at": _iso(j.applied_at), "posted_at": _iso(j.posted_at), "last_seen_at": _iso(j.last_seen_at),
             "closed_at": _iso(j.closed_at), "valid_through": _iso(j.valid_through), "next_step_date": _iso(j.next_step_date),
-            "notion_state": notion_state(j)}
+            "skip_reason": (j.fit or {}).get("skipped", "") if j.status == "skipped" else "", "notion_state": notion_state(j)}
 
 
 def notion_state(j: Job) -> str:
@@ -52,7 +57,8 @@ def list_jobs(status: str | None = None, source: str | None = None, q: str | Non
     with SessionLocal() as s:
         stmt = jobs_query(s, status=status, source=source, job_type=job_type, state=state, q=q, limit=500,
                           application_status=application_status)
-        return [ser(j) for j in s.scalars(stmt)]
+        known = contacts.counts(s)          # people you know at each company
+        return [ser(j) | {"knows": known.get(norm_text(j.company or ""), 0) if known else 0} for j in s.scalars(stmt)]
 
 
 EXPORT_COLUMNS = ("id", "job_type", "title", "company", "location", "is_remote", "source", "url", "status", "score",
@@ -159,6 +165,10 @@ def detail(job_id: str):
         if not j: raise HTTPException(404)
         d = ser(j); a = ARTIFACTS_DIR / job_id
         rd = lambda n: (a / n).read_text() if (a / n).exists() else ""
+        kept = j.fit or {}
+        d |= {"fit": {"reasoning": kept.get("reasoning", ""), "matched": kept.get("matched", []),
+                      "findings": as_dicts(findings(j.title, j.jd_text, j.job_type, load_profile()))},
+              "freshness": hints(j), "contacts": contacts.for_job(s, j)}
         return d | {"diff": rd("resume.diff"), "base_tex": rd("base_resume.tex"), "tailored_tex": rd("tailored_resume.tex"),
                     "has_pdf": (a / "tailored_resume.pdf").exists(), "has_screenshot": (a / "filled_form.png").exists(), "cover_letter": rd("cover_letter.txt"), "tailor_report": json.loads(rd("tailor_report.json") or "null"), "jd_text": j.jd_text,
                     "questions": questions_for(j.waiting_on) if j.status == "needs_review" else []}
@@ -176,6 +186,9 @@ def timeline(job_id: str):
                 for e in s.scalars(select(JobEvent).where(JobEvent.job_id == job_id).order_by(JobEvent.id))]
         out += [{"at": _iso(m.received_at), "kind": "email", "old": "", "new": m.kind, "source": "email", "detail": m.subject}
                 for m in s.scalars(select(InboxMessage).where(InboxMessage.job_id == job_id, InboxMessage.state != "dismissed"))]
+        out += [{"at": _iso(r.asked_at), "kind": "referral", "old": "", "new": r.state, "source": "you", "detail": name}
+                for r, name in s.execute(select(Referral, Contact.name).join(Contact, Contact.id == Referral.contact_id)
+                                         .where(Referral.job_id == job_id, Referral.asked_at.is_not(None)))]
         return sorted(out, key=lambda e: e["at"])
 
 
@@ -204,6 +217,16 @@ def shot(job_id: str):
     p = ARTIFACTS_DIR / job_id / "filled_form.png"
     if not p.exists(): raise HTTPException(404)
     return FileResponse(p, media_type="image/png")
+
+
+@router.post("/{job_id}/score")
+async def score_again(job_id: str):
+    """Score a job again and keep the reasons. Does not change its pipeline status."""
+    from workers.pipeline import llm_configured, rescore
+    if not llm_configured(): raise HTTPException(409, "set up a model first (Setup → Model)")
+    try: return {"score": await rescore(job_id)}
+    except LookupError: raise HTTPException(404)
+    except Exception as e: raise HTTPException(502, f"the model could not score this job: {str(e)[:300]}")
 
 
 @router.post("/{job_id}/cover-letter")

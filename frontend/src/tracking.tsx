@@ -29,6 +29,7 @@ export function NotionMark({ j }: { j: Pick<Job, 'notion_state' | 'notion_error'
 }
 
 const BY: Record<TimelineEvent['source'], string> = { you: 'by you', notion: 'in Notion', email: 'from email', seeko: 'by Seeko', '': '' }
+const ASK: Record<string, string> = { asked: 'asked for', agreed: 'agreed', referred: 'made', declined: 'declined' }
 const MAIL: Record<string, string> = { confirmation: 'application received', assessment: 'assessment', interview: 'interview', offer: 'offer', rejection: 'rejection' }
 
 /** What happened with this application, newest first. */
@@ -39,6 +40,7 @@ function Timeline({ id, version }: { id: string; version: number }) {
   const say = (e: TimelineEvent) =>
     e.kind === 'found' ? (e.source === 'you' ? 'Added' : 'Found')
     : e.kind === 'status' ? <><span className="font-semibold">{appLabel(e.new)}</span>{e.old !== 'not_applied' && <span className="text-mute"> · was {appLabel(e.old).toLowerCase()}</span>}</>
+    : e.kind === 'referral' ? <>Referral {ASK[e.new] ?? e.new}</>
     : e.kind === 'email' ? <>Email: {MAIL[e.new] ?? e.new}</>
     : e.new ? <>Next step: {e.new}</> : 'Next step cleared'
   return (

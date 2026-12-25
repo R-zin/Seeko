@@ -28,7 +28,7 @@ Filter with the pills (or keys ++1++–++5++):
 | Applied | applied by Seeko, or tracked as applied by you |
 | Closed | skipped or failed |
 
-Each card shows the title, company and source, the pipeline status, and the match score (0–100). Move through the
+Each card shows the title, company and source, the pipeline status, and the match score (0–100), plus *you know N* when you have contacts there. Move through the
 queue with ++j++ / ++k++.
 
 ### Pipeline statuses
@@ -38,7 +38,7 @@ stateDiagram-v2
     direction LR
     [*] --> scraped: found / added
     scraped --> scored: score ≥ threshold
-    scraped --> skipped: score < threshold
+    scraped --> skipped: deal-breaker, or score < threshold
     scored --> tailoring
     tailoring --> tailored
     tailored --> applying
@@ -54,7 +54,7 @@ stateDiagram-v2
 
 A step that fails for a transient reason (timeout, rate limit, 5xx) goes back to the last finished step and is retried
 with a growing pause, up to `AUTO_RETRY` times. Anything else marks the job **failed**; **Retry** re-queues it from the
-furthest step it completed.
+furthest step it completed. A skipped job you bring back this way is not skipped again.
 
 ## Reviewing a job
 
@@ -66,6 +66,10 @@ Selecting a job opens its review:
   them here and press *Save answers & fill again*; Seeko saves them to the [answer bank](../features/applying.md#answer-bank)
   and fills the form again. You can also type the answers straight into the open browser window and approve: Seeko
   learns them before submitting.
+- **Why this job**: the reason for the score, what matches your résumé, and what the posting says about pay, sponsorship,
+  seniority and its age. A skipped job says why. See [Choosing jobs](../features/choosing-jobs.md).
+- **People you know**: contacts at the company, a draft message, and where asking for a referral stands. See
+  [Contacts & referrals](../features/contacts.md).
 - **Your tracking**: application status, applied date, next step and its date, notes. Edits reach Notion within
   seconds.
 - **What changed**: the tailoring summary, and an audit of every accepted, rejected and reverted edit.

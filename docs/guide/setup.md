@@ -38,6 +38,8 @@ the résumé tailoring may edit. Details: [Résumé & tailoring](../features/res
 Your contact details and the application facts forms ask for (work authorization, sponsorship, salary expectation,
 notice period, years of experience), then what to search for: role titles, keywords, locations, remote only, excluded
 companies, minimum match score, job types, maximum posting age, and the company career pages to watch.
+**Deal-breakers** (pay, sponsorship, years, level, words) skip jobs before the model reads them: see
+[Choosing jobs](../features/choosing-jobs.md#deal-breakers).
 
 ## Answers
 
@@ -77,3 +79,8 @@ response", retries after a timeout). **Save & send test** posts a test message. 
 Email address, app password, server, folder and how often to read. **Save & test** logs in and opens the folder
 read-only; **Check now** reads new email; **Read the last N days again** is for jobs you added after their emails arrived;
 **Disconnect** forgets the password and deletes the stored extracts. See [Inbox reader](../features/inbox.md).
+
+## Contacts
+
+People you know at companies: import LinkedIn's `Connections.csv`, add someone by hand, search, delete. See
+[Contacts & referrals](../features/contacts.md).

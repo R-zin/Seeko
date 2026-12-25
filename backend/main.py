@@ -44,6 +44,7 @@ OPENAPI_TAGS = [
     {"name": "Job search", "description": "Search runs: start, stop, resume, inspect."},
     {"name": "Agenda", "description": "Next steps, follow-ups, deadlines and the daily digest."},
     {"name": "Inbox", "description": "Read-only inbox reader: emails about your applications, as suggestions you accept or dismiss."},
+    {"name": "Contacts", "description": "People you know at companies, and asking them for a referral."},
     {"name": "Résumé", "description": "Base résumé upload (.tex / .pdf / Overleaf .zip), drafts, compile."},
     {"name": "Settings", "description": "Runtime settings and your candidate profile."},
     {"name": "Model", "description": "The OpenAI-compatible model endpoint."},
@@ -93,7 +94,7 @@ def health():
 # routers added as modules land (see register() calls below)
 def _register():
     for name in ("settings", "resume", "jobs", "pipeline", "search", "notion", "backup", "doctor", "answers", "notify",
-                 "agenda", "inbox", "logs"):
+                 "agenda", "inbox", "contacts", "logs"):
         try:
             mod = __import__(f"api.{name}", fromlist=["router"])
             app.include_router(mod.router)

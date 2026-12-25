@@ -37,6 +37,11 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
 - Migration 0006: `jobs.next_step_time` ("HH:MM" local, not in Notion), `job_events` (`db.JobEvent`, timeline) and `inbox_messages`.
   Timeline rows come only from the session events in `db.py`; writers name themselves with `db.set_event_source(s, "you"|"notion"|"email")`
   (default "seeko"). Core updates of `application_status` / `next_step*` would skip the timeline: use the ORM.
+- Migration 0007: `jobs.fit` ({reasoning, matched, skipped, overridden}), `reopened_at` / `times_reopened`, tables `contacts`, `referrals`.
+- `fit.py` reads pay / sponsorship / years / level from the JD by rules (no model) and applies `Search.deal_breakers`; checked in
+  `process_job` before scoring. Not stated is never a violation; `origin == "user"` or `fit.overridden` (set by `retry`) is never
+  auto-skipped. A misread skips a real job: every new pattern needs a test, including wordings it must not match.
+  `freshness.py` = hints only, never a skip. `contacts.py` = people by `company_key`, `undecided()` holds back full-auto submits.
 - `backup.py` mirror to `BACKUP_DATABASE_URL` (env-only; `embedded` = second pgserver): `Mirror.full()` diffs (pk, version) and deletes
   extras, `incremental(since)` copies by version column (`TABLES`), `fix_sequences` keeps the backup promotable. `BackupService` loop
   started in `main.py` lifespan; API `api/backup.py`; CLI `backup` / `restore-backup`. A new table needs an entry in `backup.TABLES`.
@@ -126,6 +131,7 @@ All LLM calls use one OpenAI-compatible `/chat/completions` client (never `/resp
   embedded server, each in its own schema (`migrated` fixture runs a test on both backends).
 - The inbox reader must stay read-only (never widen `mailbox.ALLOWED`), only suggest, keep nothing about emails that match no job, never
   put email text in notifications, and call the model only when `inbox_use_model` is on. `tests/fake_imap.py` records every command.
+- Contacts never go to the model, Notion, notifications or logs by name, and Seeko never sends messages to them.
 - Runtime data (`data/`, `artifacts/`, `browser_data/`, `.env`) is gitignored.
 - Notion bookkeeping columns (`notion_*`, `updated_at`) must never be in `NOTION_FIELDS` or the page payload (sync would loop).
 - `tests/fake_notion_server.py` mimics the real v2 tool names and error format; keep it in step when using a new tool.

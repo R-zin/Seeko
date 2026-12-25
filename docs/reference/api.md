@@ -100,6 +100,9 @@ The [endpoint list](api-endpoints.md) is generated from the same schema.
 | Agenda / send digest | `GET /api/agenda`, `POST /api/agenda/digest` |
 | Emails to review / accept one | `GET /api/inbox/suggestions`, `POST /api/inbox/suggestions/{id}/accept` |
 | Timeline of a job | `GET /api/jobs/{id}/timeline` |
+| Score a job again | `POST /api/jobs/{id}/score` |
+| Contacts / import | `GET /api/contacts`, `POST /api/contacts/import` |
+| Note a referral | `PUT /api/jobs/{id}/referrals/{contact_id}` |
 | Calendar file | `GET /api/agenda/calendar.ics` |
 | Export | `GET /api/jobs/export?format=csv` |
 
